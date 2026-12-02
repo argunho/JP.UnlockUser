@@ -7,7 +7,7 @@ import SessionLayout from './../layouts/SessionLayout';
 import UsersLayout from './../layouts/UsersLayout';
 import CatalogLayout from '../layouts/CatalogLayout';
 import MainLayout from '../layouts/MainLayout';
-import DashboardLayout from '../layouts/Dashboardlayout';
+import DashboardLayout from '../layouts/DashboardLayout';
 
 // Pages
 import Employees from "../pages/auth/Employees";
@@ -109,11 +109,6 @@ const AppRoutes = () => [
       {
         path: 'send/email/:group',
         element: <FormEmail />,
-        errorElement: <ErrorView />
-      },
-      {
-        path: "service/configuration",
-        element: <FormUploadFile />,
         errorElement: <ErrorView />
       }
     ]
@@ -245,6 +240,16 @@ const AppRoutes = () => [
         errorElement: <ErrorView />,
         loader: loader("topdesk/cases")
       },
+
+    ]
+  },
+  {
+    path: "/dashboard",
+    element: <FetchContextProvider>
+      <DashboardLayout />
+    </FetchContextProvider>,
+    errorElement: <NotFound isAuthorized={true} />,
+    children: [
       {
         path: 'errors',
         element: <Catalog label="Loggfiler" api="logs" download={true} />,
@@ -257,18 +262,13 @@ const AppRoutes = () => [
         element: <CacheMemory />,
         errorElement: <ErrorView />,
         loader: loader("data/cache/keys")
-      }
+      },
       // end
-    ]
-  },
-  {
-    path: "/session",
-    element: <FetchContextProvider>
-      <DashboardLayout />
-    </FetchContextProvider>,
-    errorElement: <NotFound isAuthorized={true} />,
-    children: [
-
+      {
+        path: "configuration",
+        element: <FormUploadFile />,
+        errorElement: <ErrorView />
+      }
     ]
   },
   {

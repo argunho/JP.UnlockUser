@@ -6,11 +6,8 @@ import { Outlet, useNavigation, useNavigate, useLocation } from 'react-router-do
 // Components
 import Header from "../components/blocks/Header";
 
-// Storage
-
 // Functions
 import { Claim } from '../functions/DecodedToken';
-
 
 function CatalogLayout() {
 

@@ -340,7 +340,7 @@ public class AuthenticationController(IADService provider, IConfiguration config
             {
                 roles.Add("DevelopTeam");
                 if (string.IsNullOrEmpty(impersonating))
-                    claims.Add(new("DevelopMode", "ok"));
+                    claims.Add(new("DevelopAccess", "ok"));
                 OpenAccess();
             }
             else if (userGroups.Contains("TEIS IT avdelning", StringComparer.OrdinalIgnoreCase))
