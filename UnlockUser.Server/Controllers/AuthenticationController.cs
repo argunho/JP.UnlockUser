@@ -316,7 +316,7 @@ public class AuthenticationController(IADService provider, IConfiguration config
                 impersonating = developer.Name;
             }
 
-            var authorizedUser = _provider.FindUser(impersonating != null ? model.Moderator! : model.Username!);
+            var authorizedUser = _provider.FindUser(!string.IsNullOrEmpty(impersonating) ? model.Moderator! : model.Username!);
             // end
 
             if (authorizedUser == null)
@@ -339,6 +339,8 @@ public class AuthenticationController(IADService provider, IConfiguration config
             if (userGroups.Contains("Azure-Utvecklare Test", StringComparer.OrdinalIgnoreCase))
             {
                 roles.Add("DevelopTeam");
+                if (string.IsNullOrEmpty(impersonating))
+                    claims.Add(new("DevelopMode", "ok"));
                 OpenAccess();
             }
             else if (userGroups.Contains("TEIS IT avdelning", StringComparer.OrdinalIgnoreCase))

@@ -7,6 +7,7 @@ import SessionLayout from './../layouts/SessionLayout';
 import UsersLayout from './../layouts/UsersLayout';
 import CatalogLayout from '../layouts/CatalogLayout';
 import MainLayout from '../layouts/MainLayout';
+import DashboardLayout from '../layouts/Dashboardlayout';
 
 // Pages
 import Employees from "../pages/auth/Employees";
@@ -258,6 +259,16 @@ const AppRoutes = () => [
         loader: loader("data/cache/keys")
       }
       // end
+    ]
+  },
+  {
+    path: "/session",
+    element: <FetchContextProvider>
+      <DashboardLayout />
+    </FetchContextProvider>,
+    errorElement: <NotFound isAuthorized={true} />,
+    children: [
+
     ]
   },
   {

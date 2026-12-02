@@ -75,8 +75,9 @@ public class DashboardService(
 
         if (students == null || politiker == null || personal == null)
         {
-            // Handle the case where one or more user lists are empty
-            if (_lockService.TryStart("cacheKey", out var waitTask))
+            // start: 2026-12-02
+            const string lockKey = "cache-groups"; // same key for start and finish
+            if (_lockService.TryStart(lockKey, out var waitTask))
             {
                 try
                 {
@@ -88,9 +89,12 @@ public class DashboardService(
                 }
                 finally
                 {
-                    _lockService.Finish("caching");
+                    _lockService.Finish(lockKey);
                 }
             }
+            else
+                await waitTask; // another request is already caching, wait for it instead of returning empty
+            // end
         }
     }
 
@@ -137,13 +141,13 @@ public class DashboardService(
                         {
                             cachedUsers ??= await _googleService.GetStudentsFromGoogleApi() ?? [];
 
-                        if (alternativeParams.Count > 0)
-                        {
-                            // Filter students by office prefix matching any alternative param
-                            return cachedUsers?.Where(x => !string.IsNullOrEmpty(x.Office)
-                                && alternativeParams.Any(p => x.Office!.StartsWith(p, StringComparison.OrdinalIgnoreCase)))?.ToList();
+                            if (alternativeParams.Count > 0)
+                            {
+                                // Filter students by office prefix matching any alternative param
+                                return cachedUsers?.Where(x => !string.IsNullOrEmpty(x.Office)
+                                    && alternativeParams.Any(p => x.Office!.StartsWith(p, StringComparison.OrdinalIgnoreCase)))?.ToList();
+                            }
                         }
-                    }
                         else if (cachedUsers != null && cachedUsers.Count > 0)
                         {
                             var moderators = await _localFileService.GetEncryptedFile<List<UserViewModel>>("catalogs/moderators") ?? [];
@@ -172,7 +176,7 @@ public class DashboardService(
                             if (string.Equals(group, "Personal", StringComparison.OrdinalIgnoreCase))
                             {
                                 var po = permissions?.Offices ?? [];
-                                var users = cachedUsers.OfType<UserViewModel>().Where(empl => po.Contains(empl.Office!, StringComparer.OrdinalIgnoreCase) 
+                                var users = cachedUsers.OfType<UserViewModel>().Where(empl => po.Contains(empl.Office!, StringComparer.OrdinalIgnoreCase)
                                                     && !mu.Contains(empl.Username, StringComparer.OrdinalIgnoreCase)).ToList();
 
                                 var uniqueUsers = users.Where(u => !sorted.Any(s => s.Username!.Equals(u.Username, StringComparison.OrdinalIgnoreCase))).ToList();
@@ -203,11 +207,11 @@ public class DashboardService(
                             _ = cachedUsers?.ConvertAll(x => x.PasswordLength = 12).ToList();
                         }
 
-                    return cachedUsers;
-                });
+                        return cachedUsers;
+                    });
 
 
-                _logger.LogTrace("Gruppdata har laddats ner. Group: {group}. Tid: {time}.", group, DateTime.Now.ToString("G"));
+                    _logger.LogTrace("Gruppdata har laddats ner. Group: {group}. Tid: {time}.", group, DateTime.Now.ToString("G"));
                 }
 
                 _logger.LogTrace("Dashboard data setup completed.");
@@ -249,7 +253,7 @@ public class DashboardService(
         if (string.IsNullOrEmpty(username))
             return;
 
-        foreach(var group in groups)
+        foreach (var group in groups)
         {
             var cacheKey = group?.ToLower();
             var groupCacheKey = $"{cacheKey}:{username.ToLower()}";
@@ -352,7 +356,8 @@ public class DashboardService(
         }
     }
 
-    public (string?, List<string>?) GetClaimGroupUsername(string? username = null, List<string>? groups = null) {
+    public (string?, List<string>?) GetClaimGroupUsername(string? username = null, List<string>? groups = null)
+    {
         // Session users calims data
         if (string.IsNullOrEmpty(username))
         {
