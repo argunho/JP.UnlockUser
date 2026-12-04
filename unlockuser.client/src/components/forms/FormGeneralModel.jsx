@@ -84,7 +84,7 @@ function FormGeneralModel({ api, label, checkbox }) {
       {/* Text editor */}
       <Editor name="html" required={true} disabled={disabled} defaultValue={formModel?.text} />
 
-      {/* Buttons */}
+      {/* Checkbox */}
       {checkbox && <FormButtons loading={pending} disabled={disabled} confirmable={true}>
         <FormControlLabel
           className="checkbox"
@@ -94,7 +94,7 @@ function FormGeneralModel({ api, label, checkbox }) {
             disabled={disabled} />}
           label={checkbox?.label} />
       </FormButtons>}
-      
+
     </form>}
 
     {/* Success modal */}

@@ -1,14 +1,13 @@
 // Installed
-import { useParams } from 'react-router-dom';
+import { FormControlLabel, Checkbox } from '@mui/material';
+import { useParams, useLoaderData } from 'react-router-dom';
 
 // Components
 import TabPanel from '../../components/blocks/TabPanel';
-
-// Storage
-import { useLoaderData } from 'react-router-dom';
 import FormGeneralModel from '../../components/forms/FormGeneralModel';
 
-// Reply form for a Topdesk case (route: /topdesk/cases/reply/:id)
+
+// Reply form for a TopDesk
 function CasePage() {
 
     const { id } = useParams();
@@ -43,7 +42,16 @@ function CasePage() {
             checkbox={{
                 name: "close",
                 label: "Stänga även ärendet i Topdesk"
-            }} />
+            }}>
+
+            <FormControlLabel
+                className="checkbox"
+                control={<Checkbox
+                    color="secondary"
+                    name="invisible" />}
+                label="Osynlig för beställare" />
+
+        </FormGeneralModel>
     </>;
 }
 
