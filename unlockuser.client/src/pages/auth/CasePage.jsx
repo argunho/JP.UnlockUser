@@ -45,9 +45,10 @@ function CasePage() {
             }}>
 
             <FormControlLabel
-                className="checkbox"
+                className="checkbox margin"
+                style={{ marginTop: "10px", marginLeft: 0 }}
                 control={<Checkbox
-                    color="secondary"
+                    color="primary"
                     name="invisible" />}
                 label="Osynlig för beställare" />
 

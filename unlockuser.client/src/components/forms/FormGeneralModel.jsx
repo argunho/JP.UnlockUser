@@ -15,7 +15,7 @@ import ModalSuccess from '../modals/ModalSuccess';
 import { FetchContext } from '../../storage/FetchContext';
 
 // Reply form for a TopDesk case (route: /topdesk/cases/reply/:id)
-function FormGeneralModel({ api, label, checkbox }) {
+function FormGeneralModel({ children, api, label, checkbox }) {
 
   const { fetchData, pending: buffering, response, success, handleResponse } = use(FetchContext);
 
@@ -30,7 +30,7 @@ function FormGeneralModel({ api, label, checkbox }) {
       text: fd.get("html"),
     };
 
-    if(checkbox?.name) {
+    if (checkbox?.name) {
       data[checkbox.name] = fd.get(checkbox.name) === "on" ? true : false;
     }
 
@@ -84,16 +84,18 @@ function FormGeneralModel({ api, label, checkbox }) {
       {/* Text editor */}
       <Editor name="html" required={true} disabled={disabled} defaultValue={formModel?.text} />
 
+      {children && children}
+
       {/* Checkbox */}
-      {checkbox && <FormButtons loading={pending} disabled={disabled} confirmable={true}>
-        <FormControlLabel
+      <FormButtons loading={pending} disabled={disabled} confirmable={true}>
+        {checkbox && <FormControlLabel
           className="checkbox"
           control={<Checkbox
             color="secondary"
             name={checkbox?.name}
             disabled={disabled} />}
-          label={checkbox?.label} />
-      </FormButtons>}
+          label={checkbox?.label} />}
+      </FormButtons>
 
     </form>}
 
