@@ -76,6 +76,7 @@ function actionReducer(state, action) {
 
 // Css
 import './../../assets/css/home.css';
+import Renew from '../../components/blocks/Renew';
 
 function Home() {
 
@@ -297,13 +298,18 @@ function Home() {
             "\n\n\n <span style='color: #cc0000;font-style: normal;font-weight:bold'>Observera!</span> Om du tidigare under den pågående sessionen kunde hitta personen men inte längre kan göra det, kan det bero på att tiden för personsökningen har löpt ut." +
             "\n<a href='/session/logout' style='color: var(--color-active)'>Logga ut</a> och logga in igen för att fortsätta använda webbplatsen."
     }} cancel={onReset} >
-        <ActionsTab action={{
-            name: "Registrtera ärende i Topdesk",
-            color: "warning",
-            confirm: false
-        }} onClick={() => setCaseModal(true)} />
-    </Message>;
+            <ActionsTab action={{
+                name: "Registrtera ärende i Topdesk",
+                color: "warning",
+                confirm: false
+            }} onClick={() => setCaseModal(true)}>
 
+                {/* Renew session data/access permissions */}
+                <Renew styles={{ marginLeft: "20px", backgroundColor: "transparent" }} color="primary" size="large" />
+            
+            </ActionsTab>
+    </Message>
+    
     // start: 2026-08-27 10:13
     const schoolYearStartLabel = (() => {
         const now = new Date();
@@ -461,6 +467,7 @@ function Home() {
                         </IconButton>
                     </Tooltip>}
 
+                    {/* Check permissions */}
                     {users?.length == 0 && <Button component={NavLink} color="secondary" to="/view/my/permissions">
                         Kontrollera mina behörigheter
                     </Button>}

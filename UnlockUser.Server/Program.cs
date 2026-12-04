@@ -15,9 +15,52 @@ using Serilog;
 using Serilog.Events;
 using System.Security.Claims;
 using System.Text;
+using System.Security.Cryptography;
 
 
 var builder = WebApplication.CreateBuilder(args);
+
+#region Configuration
+if (!builder.Environment.IsDevelopment())
+{
+    // Remove default JSON configuration providers
+    var jsonSources = builder.Configuration.Sources
+        .Where(source =>
+            source is Microsoft.Extensions.Configuration.Json.JsonConfigurationSource)
+        .ToList();
+
+    foreach (var source in jsonSources)
+    {
+        builder.Configuration.Sources.Remove(source);
+    }
+
+    // Encrypted configuration file
+    string encryptedPath = Path.Combine(
+        builder.Environment.ContentRootPath,
+        "appsettings.enc"
+    );
+
+    byte[] encrypted = File.ReadAllBytes(encryptedPath);
+
+    byte[] decrypted = ProtectedData.Unprotect(
+        encrypted,
+        null,
+        DataProtectionScope.LocalMachine
+    );
+
+    try
+    {
+        using var stream = new MemoryStream(decrypted);
+
+        builder.Configuration.AddJsonStream(stream);
+    }
+    finally
+    {
+        CryptographicOperations.ZeroMemory(decrypted);
+        CryptographicOperations.ZeroMemory(encrypted);
+    }
+}
+#endregion
 
 #region Implemented
 ConfigurationManager configuration = builder.Configuration;

@@ -71,7 +71,7 @@ function ActionsTab({ children, viewLabel, labels, pending, disabled, action, on
           </Menu>
         </div>}
 
-        <div className="d-row">
+        <div className="d-row no-bg">
 
           {children}
 

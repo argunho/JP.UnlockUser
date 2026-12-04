@@ -8,6 +8,7 @@ import UsersLayout from './../layouts/UsersLayout';
 import CatalogLayout from '../layouts/CatalogLayout';
 import MainLayout from '../layouts/MainLayout';
 import DashboardLayout from '../layouts/DashboardLayout';
+import TopDeskLayout from '../layouts/TopDeskLayout';
 
 // Pages
 import Employees from "../pages/auth/Employees";
@@ -29,6 +30,7 @@ import CacheMemory from '../pages/auth/CacheMemory'; // 2026-11-24 12:20
 import Contacts from "../pages/Contacts";
 import NotFound from "../pages/NotFound";
 import ErrorView from '../pages/ErrorView';
+import CasePage from '../pages/auth/CasePage';
 
 // Services
 import { loader, loaderById, loaderByParams, loaderBySession } from '../services/LoadFunctions'; // loaderApiGroups,
@@ -233,14 +235,28 @@ const AppRoutes = () => [
         element: <Catalog label="Historik" api="catalog/history" search={true} download={true} modal={true} />,
         errorElement: <ErrorView />,
         loader: loader("catalog/histories")
-      },
+      }
+    ]
+  },
+  {
+    path: "/topdesk",
+    element: <FetchContextProvider>
+      <TopDeskLayout />
+    </FetchContextProvider>,
+    errorElement: <NotFound isAuthorized={true} />,
+    children: [
       {
         path: 'cases',
-        element: <Catalog label="Topdesk ärende" api="topdesk/case" modal={true} />,
+        element: <Catalog label="Topdesk ärende" api="topdesk/case" modal={true} actions={true} />,
         errorElement: <ErrorView />,
         loader: loader("topdesk/cases")
       },
-
+      {
+        path: 'cases/reply/:id',
+        element: <CasePage api="topdesk/case/reply" label="Svara på ärende" />,
+        errorElement: <ErrorView />,
+        loader: loaderById("topdesk/case/trail")
+      }
     ]
   },
   {

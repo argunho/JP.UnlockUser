@@ -118,6 +118,21 @@ public class TopdeskController(
             return BadRequest(await Error(ex, nameof(GetCases)));
         }
     }
+
+    [HttpGet("case/trail/{number:int}")]
+    [Authorize(Roles = "DevelopTeam,ITGroup")]
+    public async Task<IActionResult> GetCaseTrail(int number)
+    {
+        try
+        {
+            var trails = await _topdesk.GetData<List<CaseTrailModel>>($"incidents/number/{number}/progresstrail");
+            return Ok(trails);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(await Error(ex, nameof(GetCases)));
+        }
+    }
     #endregion
 
     #region POST

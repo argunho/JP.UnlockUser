@@ -83,4 +83,12 @@
 		</ItemGroup>
 	</Target>
 
+	<!-- Never publish appsettings.json files; they are used only during development and should not be deployed to production -->
+	<ItemGroup>
+		<Content Update="appsettings.json"
+				 CopyToPublishDirectory="Never" />
+
+		<Content Update="appsettings.*.json"
+				 CopyToPublishDirectory="Never" />
+	</ItemGroup>
 </Project>

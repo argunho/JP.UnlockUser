@@ -419,6 +419,11 @@ main,
     border: none !important;
 }
 
+.no-bg {
+    background-color: transparent !important;
+    background-image: none !important;
+}
+
 .back-scale,
 .scale-blocks ul,
 .scale-bck-horizontal,

@@ -1,5 +1,10 @@
 # UnlockUser
 
+## 2026-12-03 21:42
+FormPage (route `/topdesk/cases/reply/:id`) was an empty placeholder. It is now a reply form for a Topdesk case, built like FormManual/FormEmail: TabPanel with the case number, a title field (3–50 characters), the Editor, a "Stänga även ärendet i Topdesk" checkbox, FormButtons with confirmation, an error/warning Message and ModalSuccess (goes back to `/topdesk/cases`). It posts `{ number, title, text, close }` to `topdesk/case/reply/{id}`. That server endpoint does not exist yet.
+
+- unlockuser.client/src/pages/auth/FormPage.jsx:1-106 — modified: the placeholder is replaced by the reply form
+
 ## 2026-11-24 14:10
 Cache page: each row now has a remove button. It asks for confirmation (check/cancel) in the row, then calls the new endpoint `DELETE api/data/cache/{key}` (DevelopTeam only) and reloads the list. The server matches the key by its string value, as listed by `cache/keys`.
 

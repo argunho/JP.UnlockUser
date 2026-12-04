@@ -28,10 +28,11 @@ function CatalogLayout() {
       inline: "nearest"
     });
 
-    const cases = loc.pathname === "/catalog/cases";
+    // const cases = loc.pathname === "/catalog/cases";
 
-    if ((!access.open && !cases) || (!access.limited && !access.open && cases))
-      navigate("/")
+    // if ((!access.open && !cases) || (!access.limited && !access.open && cases))
+    if (!access.open) 
+      navigate("/");
   }, [loc])
 
   const loading = navigation.state == "loading";

@@ -29,7 +29,7 @@ import { DownloadFile } from "../../functions/Functions";
 // Storage
 import { FetchContext } from "../../storage/FetchContext";
 
-function Catalog({ label, api, fields, fullWidth, search, modal, download, dropdown }) {
+function Catalog({ label, api, fields, fullWidth, search, modal, download, dropdown, actions }) {
 
     const { loading } = useOutletContext();
     const { list, removable, secondaryLabel } = useLoaderData();
@@ -72,7 +72,6 @@ function Catalog({ label, api, fields, fullWidth, search, modal, download, dropd
             resetConfirmId();
     }, [loading]);
 
-
     function handleDropdown(index) {
         setCollapsedIndex(index === collapsedIndex ? null : index);
     }
@@ -90,9 +89,9 @@ function Catalog({ label, api, fields, fullWidth, search, modal, download, dropd
     }
 
     // Submit case
-    async function onSubmitCase(number) {
+    async function onSubmitCase(item) {
         const data = {
-            number: number,
+            number: item?.id,
             close: closeCase
         }
         try {
@@ -127,8 +126,13 @@ function Catalog({ label, api, fields, fullWidth, search, modal, download, dropd
         }
     }
 
-    const items = searchWord ? list?.filter(x => JSON.stringify(x).toLowerCase().includes(searchWord?.toLowerCase())) ?? [] : list;
+    function handleModel(item) {
+        setModel(item);
+        setCloseCase(item?.hasAction ?? false);
+    }
 
+    const items = searchWord ? list?.filter(x => JSON.stringify(x).toLowerCase().includes(searchWord?.toLowerCase())) ?? [] : list;
+    console.log("Catalog.jsx - items:", model); // Debugging line to check the filtered items
     return (
         <>
             {/* Tab menu */}
@@ -137,13 +141,18 @@ function Catalog({ label, api, fields, fullWidth, search, modal, download, dropd
 
                 {/* If account is blocked */}
                 {!loading && <div className="d-row">
-                    {!!fields && <Button style={{ minWidth: "120px" }} variant='outlined' color={open ? "error" : "primary"} disabled={loading} onClick={() => setOpen((open) => !open)}>
+                    {!!fields && <Button 
+                            style={{ minWidth: "120px" }} 
+                            variant='outlined' 
+                            color={open ? "error" : "primary"} 
+                            disabled={loading} 
+                            FonClick={() => setOpen((open) => !open)}>
                         {open ? "Avbryt" : "Lägg till ny"}
                     </Button>}
 
                     {/* Search filter */}
                     {search && <SearchFilter
-                        disabled={loading || response}                
+                        disabled={loading || response}
                         searchValue={searchWord}
                         onSearch={(value) => setSearchWord(value)}
                         onReset={() => setSearchWord(null)} />}
@@ -165,7 +174,11 @@ function Catalog({ label, api, fields, fullWidth, search, modal, download, dropd
                         tooltip: "tooltip-info margin",
                         arrow: "tooltip-arrow-info"
                     }} arrow>
-                        <IconButton color="primary" className="blink-color" style={{ marginRight: "-10px", marginLeft: "10px" }} onClick={() => inputDate.current?.showPicker()} disabled={pending} >
+                        <IconButton color="primary"
+                            className="blink-color"
+                            style={{ marginRight: "-10px", marginLeft: "10px" }}
+                            onClick={() => inputDate.current?.showPicker()}
+                            disabled={pending} >
                             <Download />
                         </IconButton>
                     </Tooltip>
@@ -199,7 +212,7 @@ function Catalog({ label, api, fields, fullWidth, search, modal, download, dropd
                                 <div className="d-row">
 
                                     {/* View item in modal */}
-                                    {modal && <IconButton color="primary" onClick={() => setModel(item)}>
+                                    {modal && <IconButton color="primary" onClick={() => handleModel(item)}>
                                         <Pageview />
                                     </IconButton>}
 
@@ -260,7 +273,7 @@ function Catalog({ label, api, fields, fullWidth, search, modal, download, dropd
             {(!open && (!list || list?.length == 0 || loading)) && <ListLoading rows={1} pending={loading} />}
 
             {/* Items is null */}
-            {(searchWord && items?.length == 0) && <Message res={{color: "warning", msg: "Inga matchande resultat hittades." }} close={false} />}
+            {(searchWord && items?.length == 0) && <Message res={{ color: "warning", msg: "Inga matchande resultat hittades." }} close={false} />}
 
             {/* Modal overview */}
             {modal && <ModalOverview
@@ -273,22 +286,25 @@ function Catalog({ label, api, fields, fullWidth, search, modal, download, dropd
                 </IconButton>}
 
                 {/* Top desk case - approve button */}
-                {model?.hasActions && <FormButtons
-                    label="Godkänna"
-                    confirmable={true}
-                    onSubmit={() => onSubmitCase(model?.id)}
-                    onCancel={{
+                {actions && <FormButtons
+                    label={model?.hasActions ? "Godkänna" : "Svara"}
+                    confirmable={model?.hasActions}
+                    onSubmit={() => model?.hasActions 
+                        ? onSubmitCase(model) 
+                        : navigate(`reply/${model?.id}`)
+                    }
+                    onCancel={model?.hasActions ? {
                         confirmable: true,
                         label: "Radera ärende",
                         disabled: !removable && model?.olderThan > 15,
                         func: onDeleteCase
-                    }}
+                    } : null}
                     color="primary"
                     loading={pending}
-                    disabled={loading || !removable || pending}>
+                    disabled={loading || pending}>
 
-                    {/* button to approve topdesk case */}
-                    {removable && <FormControlLabel
+                    {/* Button to approve topdesk case */}
+                    {model?.hasActions && <FormControlLabel
                         className='checkbox'
                         control={<Checkbox
                             name="check"
