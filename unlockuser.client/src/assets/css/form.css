@@ -162,3 +162,123 @@ input::placeholder {
 }
 
 /* #endregion */
+
+/* start: 2026-12-04 15:39 */
+/* #region Case history (trail) */
+.trail {
+  max-width: 1350px;
+  margin: 10px auto 20px;
+  padding: 10px;
+  width: -webkit-fill-available;
+  width: -moz-available;
+}
+
+.trail-title {
+  margin: 0 0 15px 0 !important;
+  color: var(--color-dark-gray);
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.trail-title span {
+  color: var(--color-link);
+  font-weight: normal;
+}
+
+.trail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 22px;
+  position: relative;
+}
+
+/* Vertical timeline line */
+.trail-list::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 6px;
+  width: 2px;
+  background-color: var(--color-gray);
+}
+
+.trail-item {
+  position: relative;
+  margin-bottom: 12px;
+  padding: 10px 15px !important;
+  background-color: #fff;
+  border-left: 3px solid var(--color-primary);
+  border-radius: 4px;
+  /* box-shadow: var(--box-shadow); */
+  box-shadow: 0 3px 8px rgba(168, 219, 139, 0.25);
+  transition: box-shadow 0.3s ease-in-out;
+}
+
+.trail-item:hover {
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+}
+
+/* Timeline dot */
+.trail-item::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: -22px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.trail-meta {
+  margin: 0 0 5px;
+  font-size: 13px;
+  color: var(--color-link);
+  letter-spacing: 0.3px;
+}
+
+.trail-text {
+  margin: 0;
+  font-size: 15px;
+  color: var(--color-dark-gray);
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.4;
+}
+/* #endregion */
+/* end */
+
+/* start: 2026-12-04 15:44 */
+/* Trail entry hidden for the caller (invisibleForCaller) */
+.trail-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.trail-item-hidden {
+  border-left-color: var(--color-warning);
+  background: #ec52000d;
+}
+
+.trail-item-hidden::before {
+  background: var(--color-warning);
+  box-shadow: 0 0 0 1px var(--color-warning);
+}
+
+.trail-badge {
+  margin-left: auto;
+  padding: 2px 8px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--color-warning);
+  border: 1px solid var(--color-warning);
+  border-radius: 10px;
+  background: #fff;
+}
+/* end */

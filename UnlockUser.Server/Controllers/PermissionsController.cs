@@ -122,7 +122,6 @@ public class PermissionsController(ILocalFileService localFileService, IHelpServ
     }
     #endregion
 
-
     #region Private methods
     private void ChangeLog(string msg)
     {

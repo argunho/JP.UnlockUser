@@ -128,7 +128,7 @@ function Login() {
           onChange={(e, option) => setModerator(option)}
           renderOption={(props, option) => {
             const { key, ...rest } = props;
-            console.log(option)
+
             return <li key={option.secondary ?? key} {...rest}>
                 <span className="d-row jc-between w-100">{option.primary} <span className="secondary-span">{option.secondary}</span></span>
               </li>;

@@ -1,5 +1,18 @@
 # UnlockUser
 
+## 2026-12-04 15:44
+Case history entries with `invisibleForCaller = true` are now marked: orange (`--color-warning`) left border and timeline dot, a light orange background and an "Osynlig för beställare" badge in the meta row. Also corrected the form.css line range in the 15:39 entry.
+
+- unlockuser.client/src/pages/auth/CasePage.jsx:25-31 — modified: `trail-item-hidden` class and the badge for `item.invisibleForCaller`
+- unlockuser.client/src/assets/css/form.css:253-283 — added: `.trail-meta` flex layout, `.trail-item-hidden`, `.trail-badge`
+- changelog/ChangeByClaude.md — modified: form.css line range in the 15:39 entry (166-257 → 166-251)
+
+## 2026-12-04 15:39
+The case history ("Historik") on CasePage was a plain unstyled list that showed only `primary`. Each entry is now a timeline card: a green left border and dot on a vertical line, `secondary` (operator and date) as small gray meta text, and `primary` as the body with line breaks kept. The header shows the number of entries. The width matches the reply form (max 1350px).
+
+- unlockuser.client/src/pages/auth/CasePage.jsx:20-32 — modified: new trail markup with `item.secondary` and `item.primary`, key from `item.id`
+- unlockuser.client/src/assets/css/form.css:166-251 — added: `.trail*` timeline styles
+
 ## 2026-12-03 21:42
 FormPage (route `/topdesk/cases/reply/:id`) was an empty placeholder. It is now a reply form for a Topdesk case, built like FormManual/FormEmail: TabPanel with the case number, a title field (3–50 characters), the Editor, a "Stänga även ärendet i Topdesk" checkbox, FormButtons with confirmation, an error/warning Message and ModalSuccess (goes back to `/topdesk/cases`). It posts `{ number, title, text, close }` to `topdesk/case/reply/{id}`. That server endpoint does not exist yet.
 

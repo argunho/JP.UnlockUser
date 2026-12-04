@@ -132,7 +132,7 @@ function Catalog({ label, api, fields, fullWidth, search, modal, download, dropd
     }
 
     const items = searchWord ? list?.filter(x => JSON.stringify(x).toLowerCase().includes(searchWord?.toLowerCase())) ?? [] : list;
-    console.log("Catalog.jsx - items:", model); // Debugging line to check the filtered items
+
     return (
         <>
             {/* Tab menu */}

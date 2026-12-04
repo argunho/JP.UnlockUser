@@ -207,7 +207,7 @@ public class ArticleController(IHelpService helpService, ICredentialsService cre
     public async Task<IActionResult> Put(string id, ArticleModel model)
     {
         if (!ModelState.IsValid)
-            return Ok(_help.Warning());
+            return Ok(_help.Warning("Obligatoriska uppgifter saknas."));
 
         try
         {

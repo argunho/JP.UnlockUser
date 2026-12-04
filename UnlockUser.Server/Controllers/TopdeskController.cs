@@ -329,6 +329,37 @@ public class TopdeskController(
     }
     #endregion
 
+    #region PUT
+    [HttpPut("case/update/{number:int}")]
+    [Authorize(Roles = "DevelopTeam,ITGroup")]
+    public async Task<IActionResult> UpdateCase(int number, CaseTrailFormModel model)
+    {
+        try
+        {
+            if (!ModelState.IsValid)
+                return Ok(_help.Warning("Obligatoriska uppgifter saknas."));
+
+            var update = new
+            {
+                action = model.Action,
+                actionInvisibleForCaller = model.Invisible
+            };
+            await _topdesk.SendData(update, $"incidents/number/{number}", "Put");
+
+            if (model.Close)
+            {
+                await CloseCase(number.ToString());
+            }
+
+            return Ok();
+        } catch(Exception ex)
+        {
+
+            return BadRequest(await Error(ex, nameof(UpdateCase)));
+        }
+    }
+    #endregion
+
     #region DELETE
     [HttpDelete("case/{number}")]
     [HttpDelete("case/{number}/{close}")]
@@ -344,22 +375,12 @@ public class TopdeskController(
                     await _localFile.GetEncryptedFile<Dictionary<string, CaseCatalogModel>>("catalogs/cases") ?? [];
                 if (cases == null || cases?.Count == 0)
                     return Ok(_help.NotFound("Ärende"));
-                else if (cases.ContainsKey(number))
+                else if (cases!.ContainsKey(number))
                 {
                     cases.Remove(number);
                     if (close)
                     {
-                        _ = Task.Run(async () =>
-                        {
-                            var status = new CaseStatusUpdateModel
-                            {
-                                Status = new StatusModel
-                                {
-                                    Id = "da371597-382a-4e29-979e-26b7f75e41dd"
-                                }
-                            };
-                            await _topdesk.SendData(status, $"incidents/number/{number}", "Put");
-                        });
+                        await CloseCase(number);
                     }
                 }
                 else
@@ -418,6 +439,21 @@ public class TopdeskController(
     {
         _logger.LogError("Something went wrong. Error: => {0}. Function: {1}", ex.Message, name);
         return await _help.Error(ex);
+    }
+    
+    private async Task CloseCase(string number)
+    {
+        _ = Task.Run(async () =>
+        {
+            var status = new CaseStatusUpdateModel
+            {
+                Status = new StatusModel
+                {
+                    Id = "da371597-382a-4e29-979e-26b7f75e41dd" // Stängd
+                }
+            };
+            await _topdesk.SendData(status, $"incidents/number/{number}", "Put");
+        });
     }
     #endregion
 }
