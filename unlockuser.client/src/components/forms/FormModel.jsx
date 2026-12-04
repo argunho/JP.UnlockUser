@@ -2,7 +2,7 @@
 import { useActionState, use } from 'react';
 
 // Installed
-import { TextField, FormControl, FormControlLabel, Checkbox } from '@mui/material';
+import { FormControlLabel, Checkbox } from '@mui/material';
 import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
 
 // Components
@@ -15,7 +15,7 @@ import ModalSuccess from '../modals/ModalSuccess';
 import { FetchContext } from '../../storage/FetchContext';
 
 // Reply form for a TopDesk case (route: /topdesk/cases/reply/:id)
-function FormGeneralModel({ children, api, label, checkbox }) {
+function FormModel({ children, api, method, checkbox }) {
 
   const { fetchData, pending: buffering, response, success, handleResponse } = use(FetchContext);
 
@@ -25,27 +25,31 @@ function FormGeneralModel({ children, api, label, checkbox }) {
 
   async function onSubmit(previous, fd) {
     const data = {
-      number: id,
-      title: fd.get("title")?.trim(),
-      text: fd.get("html"),
+      action: fd.get("html"),
     };
 
     if (checkbox?.name) {
       data[checkbox.name] = fd.get(checkbox.name) === "on" ? true : false;
     }
 
+    // start: 2026-12-04 19:44
+    // Checked checkboxes passed as children (e.g. "invisible") are sent as true; unchecked ones are not in FormData, so the server default (false) applies
+    for (const [key, value] of fd.entries()) {
+      if (value === "on" && !(key in data))
+        data[key] = true;
+    }
+    // end
+
     // Validation
     const errors = {};
-    if (!data.title || data.title.length < 3)
-      errors.title = true;
-    if (!data.text || data.text.replace(/<[^>]*>/g, "").trim().length < 3)
+    if (!data.action || data.action.replace(/<[^>]*>/g, "").trim().length < 3)
       errors.text = true;
 
     if (Object.keys(errors).length > 0)
       return { errors, data };
-
+    console.log("FormModel onSubmit data:", data);
     // Request
-    await fetchData({ api: `${api}/${id}`, method: "post", data: data, action: "done" });
+    await fetchData({ api: api, method: method, data: data, action: "done" });
     return null;
   }
 
@@ -56,30 +60,13 @@ function FormGeneralModel({ children, api, label, checkbox }) {
   const errors = formState?.errors;
 
   return <>
-
-    {/* Error message */}
-    {response && <Message res={response} cancel={() => handleResponse()} />}
-    {errors?.text && <Message res={{ color: "warning", msg: "Text fält är obligatoriskt att fylla i (minst 3 tecken)." }} />}
-
+  
     {/* Form */}
     {!loading && <form className='form-manual fade-in' action={formAction}>
 
-      {!label && <FormControl fullWidth style={{ marginBottom: "30px" }}>
-        <TextField
-          label="Titel"
-          required={true}
-          defaultValue={formModel?.title}
-          name="title"
-          placeholder="Rubrik på svaret (3–50 tecken)"
-          inputProps={{
-            minLength: 3,
-            maxLength: 50
-          }}
-          disabled={disabled}
-          className="field w-100"
-          error={!!errors?.title}
-        />
-      </FormControl>}
+      {/* Error message */}
+      {response && <Message res={response} cancel={() => handleResponse()} />}
+      {errors?.text && <Message res={{ color: "warning", msg: "Text fält är obligatoriskt att fylla i (minst 3 tecken)." }} />}
 
       {/* Text editor */}
       <Editor name="html" required={true} disabled={disabled} defaultValue={formModel?.text} />
@@ -104,5 +91,5 @@ function FormGeneralModel({ children, api, label, checkbox }) {
   </>;
 }
 
-export default FormGeneralModel;
+export default FormModel;
 // end

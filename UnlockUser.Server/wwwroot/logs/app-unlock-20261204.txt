@@ -2,3 +2,6 @@
 2026-12-04 15:08:51.075 +01:00 [INF] Autentisering utförd vid: 2026-12-04 15:08. User: 790822asla. Department: IT avdelning. Office: IT avdelning.
 2026-12-04 15:30:28.827 +01:00 [INF] Autentisering utförd vid: 2026-12-04 15:30. User: 790822asla. Department: IT avdelning. Office: IT avdelning.
 2026-12-04 19:20:25.130 +01:00 [INF] Autentisering utförd vid: 2026-12-04 19:20. User: 790822asla. Department: IT avdelning. Office: IT avdelning.
+2026-12-04 19:51:09.504 +01:00 [INF] Autentisering utförd vid: 2026-12-04 19:51. User: 790822asla. Department: IT avdelning. Office: IT avdelning.
+2026-12-04 21:48:33.223 +01:00 [INF] Autentisering utförd vid: 2026-12-04 21:48. User: 790822asla. Department: IT avdelning. Office: IT avdelning.
+2026-12-04 21:56:29.968 +01:00 [INF] Autentisering utförd vid: 2026-12-04 21:56. User: 790822asla. Department: IT avdelning. Office: IT avdelning.

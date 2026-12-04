@@ -4,7 +4,7 @@ import { useParams, useLoaderData } from 'react-router-dom';
 
 // Components
 import TabPanel from '../../components/blocks/TabPanel';
-import FormGeneralModel from '../../components/forms/FormGeneralModel';
+import FormModel from '../../components/forms/FormModel';
 
 
 // Reply form for a TopDesk
@@ -36,9 +36,9 @@ function CasePage() {
         {/* end */}
 
         {/* Form */}
-        <FormGeneralModel
+        <FormModel
             api={`topdesk/case/${id}/reply`}
-            label="Svara på ärende"
+            method="put"
             checkbox={{
                 name: "close",
                 label: "Stänga även ärendet i Topdesk"
@@ -52,7 +52,7 @@ function CasePage() {
                     name="invisible" />}
                 label="Osynlig för beställare" />
 
-        </FormGeneralModel>
+        </FormModel>
     </>;
 }
 

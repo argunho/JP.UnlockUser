@@ -1,0 +1,1 @@
+2026-12-04 21:49:26.468 +01:00 [ERR] Something went wrong. Error: => Response status code does not indicate success: 405 (Method Not Allowed).. Function: UpdateCase

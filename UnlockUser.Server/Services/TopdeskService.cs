@@ -17,8 +17,9 @@ public partial class TopdeskService(IConfiguration config)
         {
             using HttpClient client = new();
             HttpMethod method = string.Equals(methodName, "PUT", StringComparison.OrdinalIgnoreCase)
-                    ? HttpMethod.Put : (string.Equals(methodName, "DELETE", StringComparison.OrdinalIgnoreCase)
-                    ? HttpMethod.Delete : HttpMethod.Post);
+                    ? HttpMethod.Put : (string.Equals(methodName, "PATCH", StringComparison.OrdinalIgnoreCase)
+                    ? HttpMethod.Patch : (string.Equals(methodName, "DELETE", StringComparison.OrdinalIgnoreCase)
+                    ? HttpMethod.Delete : HttpMethod.Post));
 
             var jsonModel = JsonConvert.SerializeObject(data, Formatting.Indented);
             var content = new StringContent(jsonModel, Encoding.UTF8);

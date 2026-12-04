@@ -1,5 +1,10 @@
 # UnlockUser
 
+## 2026-12-04 19:44
+The "Osynlig för beställare" checkbox (`name="invisible"`, passed as a child of FormGeneralModel in CasePage) was never sent to the server, because only `checkbox.name` was read from the form data. Now every checked checkbox in the form that is not already in `data` is sent as `true`, so `invisible` reaches `CaseTrailFormModel.Invisible`.
+
+- unlockuser.client/src/components/forms/FormGeneralModel.jsx:37-43 — added: loop over FormData that sets checked child checkboxes to `true`
+
 ## 2026-12-04 15:44
 Case history entries with `invisibleForCaller = true` are now marked: orange (`--color-warning`) left border and timeline dot, a light orange background and an "Osynlig för beställare" badge in the meta row. Also corrected the form.css line range in the 15:39 entry.
 
