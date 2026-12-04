@@ -330,7 +330,7 @@ public class TopdeskController(
     #endregion
 
     #region PUT
-    [HttpPut("case/update/{number:int}")]
+    [HttpPut("case/{number:int}/reply")]
     [Authorize(Roles = "DevelopTeam,ITGroup")]
     public async Task<IActionResult> UpdateCase(int number, CaseTrailFormModel model)
     {
@@ -344,7 +344,7 @@ public class TopdeskController(
                 action = model.Action,
                 actionInvisibleForCaller = model.Invisible
             };
-            await _topdesk.SendData(update, $"incidents/number/{number}", "Put");
+            await _topdesk.SendData(update, $"incidents/number/{number}", "Patch");
 
             if (model.Close)
             {
@@ -354,7 +354,6 @@ public class TopdeskController(
             return Ok();
         } catch(Exception ex)
         {
-
             return BadRequest(await Error(ex, nameof(UpdateCase)));
         }
     }

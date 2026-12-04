@@ -1,5 +1,5 @@
 // start: 2026-12-03 21:42
-import { useActionState, use, useState } from 'react';
+import { useActionState, use } from 'react';
 
 // Installed
 import { TextField, FormControl, FormControlLabel, Checkbox } from '@mui/material';
@@ -14,9 +14,8 @@ import ModalSuccess from '../modals/ModalSuccess';
 // Storage
 import { FetchContext } from '../../storage/FetchContext';
 
-// Reply form for a Topdesk case (route: /topdesk/cases/reply/:id)
-function FormGeneralModel({ api, label }) {
-  const [closeCase, setCloseCase] = useState(false);
+// Reply form for a TopDesk case (route: /topdesk/cases/reply/:id)
+function FormGeneralModel({ api, label, checkbox }) {
 
   const { fetchData, pending: buffering, response, success, handleResponse } = use(FetchContext);
 
@@ -29,8 +28,11 @@ function FormGeneralModel({ api, label }) {
       number: id,
       title: fd.get("title")?.trim(),
       text: fd.get("html"),
-      close: closeCase
     };
+
+    if(checkbox?.name) {
+      data[checkbox.name] = fd.get(checkbox.name) === "on" ? true : false;
+    }
 
     // Validation
     const errors = {};
@@ -83,16 +85,16 @@ function FormGeneralModel({ api, label }) {
       <Editor name="html" required={true} disabled={disabled} defaultValue={formModel?.text} />
 
       {/* Buttons */}
-      <FormButtons loading={pending} disabled={disabled} confirmable={true}>
+      {checkbox && <FormButtons loading={pending} disabled={disabled} confirmable={true}>
         <FormControlLabel
           className="checkbox"
           control={<Checkbox
             color="secondary"
-            checked={closeCase}
-            onChange={(e) => setCloseCase(e.target.checked)}
+            name={checkbox?.name}
             disabled={disabled} />}
-          label="Stänga även ärendet i Topdesk" />
-      </FormButtons>
+          label={checkbox?.label} />
+      </FormButtons>}
+      
     </form>}
 
     {/* Success modal */}

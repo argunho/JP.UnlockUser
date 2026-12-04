@@ -253,7 +253,7 @@ const AppRoutes = () => [
       },
       {
         path: 'cases/reply/:id',
-        element: <CasePage api="topdesk/case/reply" label="Svara på ärende" />,
+        element: <CasePage />,
         errorElement: <ErrorView />,
         loader: loaderById("topdesk/case/trail")
       }
