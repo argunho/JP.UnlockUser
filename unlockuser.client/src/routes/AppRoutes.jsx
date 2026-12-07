@@ -3,7 +3,6 @@ import { Navigate } from 'react-router-dom';
 
 // Layouts
 import AppLayout from '../layouts/AppLayout';
-import SessionLayout from './../layouts/SessionLayout';
 import UsersLayout from './../layouts/UsersLayout';
 import CatalogLayout from '../layouts/CatalogLayout';
 import MainLayout from '../layouts/MainLayout';
@@ -18,8 +17,6 @@ import Home from "../pages/auth/Home";
 import Catalog from "../pages/auth/Catalog";
 import Manual from "../pages/auth/Manual";
 import FormManual from "../pages/auth/FormManual";
-import Logout, { signout } from "../pages/auth/Logout";
-import ExpiredSession from '../pages/auth/ExpiredSession';
 import Overview from './../pages/auth/Overview';
 import Permissions from '../pages/auth/permissions';
 import EmployeeView from '../pages/auth/EmployeeView';
@@ -37,6 +34,9 @@ import { loader, loaderById, loaderByParams, loaderBySession } from '../services
 
 // Storage
 import FetchContextProvider from '../storage/FetchContext';
+
+// ROutes
+import SessionRoutes from './SessionRoutes';
 
 // Css
 import '../assets/css/form.css';
@@ -287,32 +287,7 @@ const AppRoutes = () => [
       }
     ]
   },
-  {
-    path: "/session",
-    element: <FetchContextProvider>
-      <SessionLayout />
-    </FetchContextProvider>,
-    errorElement: <NotFound isAuthorized={true} />,
-    children: [
-      {
-        path: "expired",
-        element: <ExpiredSession />,
-        errorElement: <ErrorView />
-      },
-      {
-        path: "logout",
-        element: <Logout />,
-        errorElement: <ErrorView />,
-        loader: signout() // 2026-10-19
-      },
-      {
-        path: "logout/dm",
-        element: <Logout />,
-        errorElement: <ErrorView />,
-        loader: signout("logout/develop/mode")
-      }
-    ]
-  }
+  ...SessionRoutes
 ];
 
 export default AppRoutes;

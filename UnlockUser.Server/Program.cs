@@ -155,7 +155,10 @@ builder.Services.AddAuthorizationBuilder()
 
             return !(roles.Count == 1 && roles.Contains("Impersonating"));
         })
-    );
+    )
+    .AddPolicy("NotUnauthorized", policy =>
+        policy.RequireAssertion(context =>
+            !context.User.IsInRole("Unauthorized")));
 
 #region Help package library
 // Help library pacjage services
@@ -238,4 +241,4 @@ app.MapControllers();
 
 app.MapFallbackToFile("/index.html");
 
-app.Run(); 
+app.Run();

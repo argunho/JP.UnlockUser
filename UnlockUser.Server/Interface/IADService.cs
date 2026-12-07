@@ -6,13 +6,15 @@ namespace UnlockUser.Server.Interface;
 
 public interface IADService
 {
-    UserPrincipalExtension FindUser(string name);
+    // start: Reflect invalid and missing user results in the service contract.
+    UserPrincipalExtension? FindUser(string? name);
     UserPrincipalExtension FindUserByEmail(string email);
 
     bool AccessValidation(string? name, string? password);
     string LoginCheck(string? name, string? password = null);
     bool UserIsLocked(string name);
-    bool MembershipCheck(UserPrincipalExtension user, string? groupName);
+    bool MembershipCheck(UserPrincipalExtension? user, string? groupName);
+    // end: Reflect invalid and missing user results in the service contract - 2026-12-07
 
     List<string> GetUserGroups(UserPrincipalExtension user);
 

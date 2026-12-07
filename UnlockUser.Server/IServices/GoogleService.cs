@@ -19,6 +19,10 @@ public class GoogleService(ILocalFileService localFileService, IMemoryCache cach
     public async Task<List<UserViewModel>> GetStudentsFromGoogleApi()
     {
         List<UserModel> users = [];
+        // start: Coordinate concurrent student loads and release only the lock owned by this request.
+        bool ownsLoadLock = false;
+        const string loadLockKey = "students_load";
+        // end: Coordinate concurrent student loads and release only the lock owned by this request - 2026-12-07
         try
         {
             if (_cache.TryGetValue("studenter", out List<UserViewModel>? cachedUsers)) // 2026-11-24 13:46 - same key as DashboardService, one cache entry for students
@@ -27,7 +31,18 @@ public class GoogleService(ILocalFileService localFileService, IMemoryCache cach
                 return cachedUsers!;
             }
 
-            if (_lockService.TryStart("stidents_load", out var waiTask))
+            // start: Wait for an in-progress fetch before reading the shared student cache.
+            ownsLoadLock = _lockService.TryStart(loadLockKey, out var waitTask);
+            if (!ownsLoadLock)
+            {
+                await waitTask;
+                return _cache.TryGetValue("studenter", out List<UserViewModel>? studentsLoadedByAnotherRequest)
+                    ? studentsLoadedByAnotherRequest ?? []
+                    : [];
+            }
+            // end: Wait for an in-progress fetch before reading the shared student cache - 2026-12-07
+
+            if (ownsLoadLock)
             {
                 var (service, id) = await Service();
                 string? pageToken = null;
@@ -126,6 +141,13 @@ public class GoogleService(ILocalFileService localFileService, IMemoryCache cach
         {
             _logger.LogError($"{nameof(GetStudentsFromGoogleApi)} Error: {0}", ex?.Message);
         }
+        // start: Release the student-load lock on both success and failure.
+        finally
+        {
+            if (ownsLoadLock)
+                _lockService.Finish(loadLockKey);
+        }
+        // end: Release the student-load lock on both success and failure - 2026-12-07
 
         return [];
     }

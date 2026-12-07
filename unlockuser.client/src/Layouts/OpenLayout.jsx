@@ -1,4 +1,4 @@
-// import { useEffect } from 'react';
+import { useEffect } from 'react';
 
 // Installed
 import { Outlet, useNavigation, } from 'react-router-dom';
@@ -12,10 +12,10 @@ function OpenLayout() {
 
     const loading = navigation.state === "loading";
 
-    // useEffect(() => {
-    //     if(window.location.hostname?.includes("unlock2.alvesta.se"))
-    //         window.location.href = "https://unlock.alvesta.se";
-    // }, [])
+    useEffect(() => {
+        if(window.location.hostname?.includes("unlock2.alvesta.se"))
+            window.location.href = "https://unlock.alvesta.se";
+    }, [])
 
     // This layout is used for public pages that do not require authentication
     return (

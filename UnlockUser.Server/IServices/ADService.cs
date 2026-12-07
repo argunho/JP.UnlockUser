@@ -16,8 +16,15 @@ public class ADService(IHttpContextAccessor httpContextAccessor, ILocalFileServi
 
     #region Find user   
     // Method to get a user with extension parameters from Active Dericotry
-    public UserPrincipalExtension FindUser(string name)
-        => UserPrincipalExtension.FindByIdentity(GetContext()!, name);
+    // start: Reject empty identities before building an LDAP filter.
+    public UserPrincipalExtension? FindUser(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return null;
+
+        return UserPrincipalExtension.FindByIdentity(GetContext()!, name);
+    }
+    // end: Reject empty identities before building an LDAP filter - 2026-12-07
 
     public UserPrincipalExtension FindUserByEmail(string email)
     {
@@ -72,7 +79,8 @@ public class ADService(IHttpContextAccessor httpContextAccessor, ILocalFileServi
     }
 
     // Check user's membership in a specific group in which members have access  to change student password
-    public bool MembershipCheck(UserPrincipalExtension user, string? groupName)
+    // start: Accept nullable user results from FindUser.
+    public bool MembershipCheck(UserPrincipalExtension? user, string? groupName)
     {
         if (user == null)
             return false;
@@ -81,6 +89,7 @@ public class ADService(IHttpContextAccessor httpContextAccessor, ILocalFileServi
 
         return groups.Find(x => x.Name == groupName) != null;
     }
+    // end: Accept nullable user results from FindUser - 2026-12-07
     #endregion
 
     #region Get groups
@@ -340,17 +349,21 @@ public class ADService(IHttpContextAccessor httpContextAccessor, ILocalFileServi
 
     #region Helpers
     // Context to build a connection with credentials to local host
+    // start: Validate session credentials before decrypting the stored password.
     public PrincipalContext PContexAccessCheck()
     {
-        var _session = _httpContextAccessor.HttpContext!.Session;
-        var username = _session.GetString("adminUsername");
-        var protectedPassword = _session.Get("adminPassword");
+        var session = _httpContextAccessor.HttpContext?.Session
+            ?? throw new InvalidOperationException("The current HTTP session is unavailable.");
+        var username = session.GetString("adminUsername");
+        var protectedPassword = session.Get("adminPassword");
+
+        if (string.IsNullOrWhiteSpace(username) || protectedPassword is not { Length: > 0 })
+            throw new UnauthorizedAccessException("Session credentials are missing or expired. Please sign in again.");
 
         string password = DpapiProtector.Unprotect(protectedPassword);
-        PrincipalContext context = new(ContextType.Domain, domain, defaultOU, username, password);
-
-        return context;
+        return new PrincipalContext(ContextType.Domain, domain, defaultOU, username, password);
     }
+    // end: Validate session credentials before decrypting the stored password - 2026-12-07
 
     public DirectorySearcher? UpdatedProparties(DirectorySearcher? result)
     {

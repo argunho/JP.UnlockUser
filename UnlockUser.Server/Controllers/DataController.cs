@@ -58,13 +58,16 @@ public class DataController(IHelpService helpService, ICredentialsService creden
             var mPermissions = moderators?.FirstOrDefault(x => x.Username != null && x.Username.Equals(username, StringComparison.OrdinalIgnoreCase))?.Permissions;
 
             var schoolsCatalog = await _localFileService.GetEncryptedFile<List<School>>("catalogs/schools") ?? [];
-            var schools = (accessGroup ? schoolsCatalog : schoolsCatalog.Where(x => mPermissions!.Schools.Contains(x.Name, StringComparer.OrdinalIgnoreCase)))
+            // start: Avoid null permission access for users without moderator school settings.
+            var permittedSchools = mPermissions?.Schools ?? [];
+            var schools = (accessGroup ? schoolsCatalog : schoolsCatalog.Where(x => permittedSchools.Contains(x.Name, StringComparer.OrdinalIgnoreCase)))
                 .Select(s => new ViewModel
                 {
                     Id = s.Name,
                     Primary = s.Name,
                     Secondary = s.Place
                 }).ToList() ?? [];
+            // end: Avoid null permission access for users without moderator school settings - 2026-12-07
 
             data.Add("schools", schools);
             _logger.LogTrace("Gruppdata har laddats ner. Group: Skolor. Tid: {time}.", DateTime.Now.ToString("G"));

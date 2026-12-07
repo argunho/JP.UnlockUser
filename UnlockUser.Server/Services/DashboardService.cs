@@ -141,12 +141,10 @@ public class DashboardService(
                         {
                             cachedUsers ??= await _googleService.GetStudentsFromGoogleApi() ?? [];
 
-                            if (alternativeParams.Count > 0)
-                            {
-                                // Filter students by office prefix matching any alternative param
-                                return cachedUsers?.Where(x => !string.IsNullOrEmpty(x.Office)
-                                    && alternativeParams.Any(p => x.Office!.StartsWith(p, StringComparison.OrdinalIgnoreCase)))?.ToList();
-                            }
+                            // start: Restrict student results to the user's permitted schools.
+                            return cachedUsers.Where(x => !string.IsNullOrEmpty(x.Office)
+                                && alternativeParams.Any(p => x.Office!.StartsWith(p, StringComparison.OrdinalIgnoreCase))).ToList();
+                            // end: Restrict student results to the user's permitted schools - 2026-12-07
                         }
                         else if (cachedUsers != null && cachedUsers.Count > 0)
                         {
@@ -278,15 +276,17 @@ public class DashboardService(
             || string.Equals(group, "studenter", StringComparison.OrdinalIgnoreCase);
 
         // If the user is not a member of the support group set limited params
+        // start: Handle missing permission records without null dereferences.
         if (!access)
         {
             if (isStudents)
-                alternativeParams = sessionUserPermissions!.Schools;
+                alternativeParams = sessionUserPermissions?.Schools ?? [];
             else if (string.Equals(group, "Politiker", StringComparison.OrdinalIgnoreCase))
-                alternativeParams = sessionUserPermissions!.Politicians;
+                alternativeParams = sessionUserPermissions?.Politicians ?? [];
             else
-                alternativeParams = sessionUserPermissions!.Managers;
+                alternativeParams = sessionUserPermissions?.Managers ?? [];
         }
+        // end: Handle missing permission records without null dereferences - 2026-12-07
 
         return (alternativeParams, isStudents);
     }

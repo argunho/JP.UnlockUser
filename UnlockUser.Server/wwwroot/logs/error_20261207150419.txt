@@ -1,0 +1,1 @@
+﻿{"Id":"error_20261207150419","Source":"Error: System.Net.Mail","Description":"Error: Mailbox unavailable. The server response was: 5.7.54 SMTP; Unable to relay recipient in non-accepted domain\n\nPath to file: IServices\\LocalMailService.cs\n\nLine number: 146\n\nMethod: MoveNext\n","Opened":false,"Date":"2026.12.07 15:04:19"}

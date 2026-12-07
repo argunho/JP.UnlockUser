@@ -1,5 +1,44 @@
 # UnlockUser
 
+## 2026-12-07 (6)
+Access request: a group the user has already requested (still waiting for the manager's decision) can not be requested again. The new endpoint `GET api/access/pending` returns the user's waiting groups. On the RequestAccess page these checkboxes are checked, disabled and marked "(ansökan skickad, väntar på chefens beslut)". After a successful send, the sent groups are disabled at once. If all groups are waiting, the send button is disabled and an info text is shown.
+
+- UnlockUser.Server/Controllers/AccessController.cs:39-66 — added: `GetPendingGroups` (`GET api/access/pending`)
+- unlockuser.client/src/pages/auth-limited/RequestAccess.jsx:2,29,34-45,49,56-62,111-114,121-123,133 — modified: load waiting groups, disable their checkboxes, update after send, disable the button when everything is waiting
+
+## 2026-12-07 (5)
+Access request: checkboxes replace the radio buttons, so the user can request one or several groups (Personal, Studenter) at once. The client sends `{ groups: [...] }`. The server stores the list (`Groups`) and shows it comma-separated (`GroupsText`) in emails, on the decision page and in the Topdesk case. The duplicate check refuses only groups that already have a waiting request.
+
+- unlockuser.client/src/pages/auth-limited/RequestAccess.jsx:5,28,33-43,62,81-95,107 — modified: Checkbox/FormGroup instead of Radio/RadioGroup, `selected` array, `groups` list in the request
+- UnlockUser.Server/FormModels/AccessRequestFormModel.cs:8-11 — modified: `Group` → `List<string> Groups`
+- UnlockUser.Server/Models/AccessRequestModel.cs:8-14 — modified: `Group` → `List<string> Groups` + `GroupsText`
+- UnlockUser.Server/Controllers/AccessController.cs:46-51,75-84,89,131,223,228,267,279,324 — modified: group validation, duplicate check, emails, case and details use the list
+
+## 2026-12-07 (4)
+Backend for the RequestAccess page. A user without permissions posts `{ group }` (Personal/Studenter) to `api/access/request`. The manager (from the `Manager` claim, looked up in AD) gets an email with a link and the requester gets a copy. The link opens a server-rendered page, `GET api/access/decision/{id}`, with "Godkänn"/"Avslå" buttons. The page needs no login: the random id is the key, and GET changes nothing because mail scanners open links. `POST api/access/decision/{id}` saves the decision. On approval it creates a Topdesk case for the IT department (also saved to `catalogs/cases`). The requester gets an email with the decision in both cases. Requests are stored in the encrypted file `catalogs/access-requests` and expire after 30 days. Emails go through the new `SendSystemMail` (SMTP without user credentials), because the manager is not logged in. The code was first written in RequestController; at the user's request it was moved to the new AccessController, and RequestController was restored to its original empty content.
+
+- UnlockUser.Server/Controllers/AccessController.cs:1-348 — added: access request, decision page and decision endpoints
+- UnlockUser.Server/Models/AccessRequestModel.cs:1-28 — added: stored access request
+- UnlockUser.Server/FormModels/AccessRequestFormModel.cs:1-11 — added: request form model
+- UnlockUser.Server/IServices/LocalMailService.cs:120-154 — added: `SendSystemMail`
+- UnlockUser.Server/Interface/ILocalMailService.cs:7 — modified: `SendSystemMail` added to the interface
+
+## 2026-12-07 (3)
+RequestAccess: the short paragraph about the manager was replaced with a numbered "Så här går det till" list explaining the process: the manager gets an email about the sender and the request, approval creates a case for the IT department, which then sets up the access, and the user gets a copy of the request and an email with the manager's decision.
+
+- unlockuser.client/src/pages/auth-limited/RequestAccess.jsx:49-67 — modified: paragraph replaced with the step list
+
+## 2026-12-07 (2)
+RequestAccess page for a logged-in user without permissions: Swedish welcome text that explains the request goes to their manager (name taken from the `Manager` claim), a radio choice between "Personal" and "Studenter", and a "Skicka ansökan" button that posts `{ group }` to `api/access/request`. The backend endpoint does not exist yet.
+
+- unlockuser.client/src/pages/auth-limited/RequestAccess.jsx:1-90 — modified: placeholder replaced with welcome text, group choice and submit form
+
+## 2026-12-07
+Fixed `TypeError: ... is not iterable` at AppRoutes.jsx:290. `SessionRoutes` was exported as a plain object but spread (`...SessionRoutes`) into route arrays. It is now an array. LimitedAuthRoutes imported a non-existent named export `SessionRoutes` from AppRoutes (`undefined`); it now imports the default export from SessionRoutes.jsx.
+
+- unlockuser.client/src/routes/SessionRoutes.jsx:14-43 — modified: route object wrapped in an array
+- unlockuser.client/src/routes/LimitedAuthRoutes.jsx:15 — modified: import `SessionRoutes` from `./SessionRoutes` (default export)
+
 ## 2026-12-04 19:44
 The "Osynlig för beställare" checkbox (`name="invisible"`, passed as a child of FormGeneralModel in CasePage) was never sent to the server, because only `checkbox.name` was read from the form data. Now every checked checkbox in the form that is not already in `data` is sent as `true`, so `invisible` reaches `CaseTrailFormModel.Invisible`.
 

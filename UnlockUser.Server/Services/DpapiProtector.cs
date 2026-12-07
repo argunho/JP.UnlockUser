@@ -36,9 +36,12 @@ public static class DpapiProtector
         );
     }
 
+    // start: Reject missing DPAPI input explicitly.
     [SupportedOSPlatform("windows")]
-    public static string Unprotect(byte[] protectedBytes)
+    public static string Unprotect(byte[]? protectedBytes)
     {
+        ArgumentNullException.ThrowIfNull(protectedBytes);
+
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             throw new PlatformNotSupportedException("DPAPI is only supported on Windows. Use a cross-platform data protection mechanism on other OSes.");
 
@@ -49,4 +52,5 @@ public static class DpapiProtector
         );
         return Encoding.UTF8.GetString(bytes);
     }
+    // end: Reject missing DPAPI input explicitly - 2026-12-07
 }

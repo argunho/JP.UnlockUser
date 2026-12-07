@@ -19,7 +19,7 @@ import { AuthContext } from '../../storage/AuthContext'; // 2026-09-08
 // Css
 import '../../assets/css/header.css';
 
-const Header = memo(function Header({ disabled, supportMode }) {
+const Header = memo(function Header({ disabled, forbidden,supportMode }) {
 
     const [openMenu, setOpenMenu] = useState(false);
     const [openDevTeamMenu, setOpenDevTeamMenu] = useState(false);
@@ -129,7 +129,7 @@ const Header = memo(function Header({ disabled, supportMode }) {
                             <span>{displayName}</span>
 
                             {/* Menu */}
-                            <span className="d-row jc-start">
+                            {!forbidden && <span className="d-row jc-start">
                                 {/* Support */}
                                 {access && <Button component={NavLink}
                                     disabled={disabled}
@@ -148,7 +148,7 @@ const Header = memo(function Header({ disabled, supportMode }) {
                                         {name}
                                     </Button>;
                                 })}
-                            </span>
+                            </span>}
                         </div>
                     </div>
 
@@ -179,14 +179,24 @@ const Header = memo(function Header({ disabled, supportMode }) {
                         </IconButton>}
 
                         {/* Navigation button */}
-                        <Button
+                        {!forbidden && <Button
                             variant='outlined'
                             size="large"
                             className={`nav-btn ${openMenu && 'nav-btn-active'}`}
                             disabled={disabled}
                             onClick={() => toggleMenu(setOpenMenu)}>
                             {openMenu ? <Close /> : <Menu />}
-                        </Button>
+                        </Button>}
+
+                        {/* Log out button */}
+                        {forbidden && <Button
+                            variant='outlined'
+                            size="large"
+                            className="nav-btn"
+                            disabled={disabled}
+                            onClick={() => navigate("/session/logout")}>
+                            Logga ut
+                        </Button>}
 
                         {/* Hidden menu */}
                         {menuIsOpen && <HiddenMenu

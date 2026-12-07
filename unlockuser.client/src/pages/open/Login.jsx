@@ -69,7 +69,8 @@ function Login() {
       moderator: id ? fd.get("moderator") : null
     }
 
-    const res = await fetchData({ api: id ? `authentication/develop/mode/${id}`: "authentication", method: "post", data: data, action: "return" }) ?? {}; // 2026-10-19
+    const res = await fetchData({ api: id ? `authentication/develop/mode/${id}` : "authentication", method: "post", data: data, action: "return" }) ?? {}; // 2026-10-19
+    console.log(res)
     const { token, timeLeft, groupName } = res;
 
     if (timeLeft) {
@@ -78,8 +79,14 @@ function Login() {
     }
     else if (token) {
       sessionStorage.setItem("logged", new Date().toISOString());
-      navigate(`/search/${groupName}`);
-      authorize(token);
+      if (groupName === "none") {
+        navigate("/request-access", { replace: true });
+        authorize(token, true);
+      }
+      else {
+        navigate(`/search/${groupName}`);
+        authorize(token);
+      }
     }
 
 
@@ -130,8 +137,8 @@ function Login() {
             const { key, ...rest } = props;
 
             return <li key={option.secondary ?? key} {...rest}>
-                <span className="d-row jc-between w-100">{option.primary} <span className="secondary-span">{option.secondary}</span></span>
-              </li>;
+              <span className="d-row jc-between w-100">{option.primary} <span className="secondary-span">{option.secondary}</span></span>
+            </li>;
           }}
           renderInput={(params) => <TextField {...params} label="Moderator" required />}
           disabled={disabled}

@@ -22,17 +22,22 @@ function CasePage() {
             <ul className='trail-list'>
                 {trail.map((item, index) => (
                     // start: 2026-12-04 15:44
-                    <li key={item?.id ?? index} className={`trail-item${item?.invisibleForCaller ? ' trail-item-hidden' : ''}`}>
-                        {(item?.secondary || item?.invisibleForCaller) && <p className='trail-meta'>
-                            <span>{item?.secondary}</span>
-                            {item?.invisibleForCaller && <span className='trail-badge'>Osynlig för beställare</span>}
-                        </p>}
-                        {/* end */}
-                        {item?.primary && <p className='trail-text'>{item.primary}</p>}
+                    <li key={item?.id ?? index}
+                        className={`trail-item${item?.invisibleForCaller ? ' trail-item-hidden' : ''}`}
+                        dangerouslySetInnerHTML={{
+                            __html: <>
+                                {(item?.secondary || item?.invisibleForCaller) && <p className='trail-meta'>
+                                    <span>{item?.secondary}</span>
+                                    {item?.invisibleForCaller && <span className='trail-badge'>Osynlig för beställare</span>}
+                                </p>}
+                                {/* end */}
+                                {item?.primary && <p className='trail-text'>{item.primary}</p>}
+                            </> ?? ""
+                        }}>
                     </li>
                 ))}
             </ul>
-        </div>}
+        </div >}
         {/* end */}
 
         {/* Form */}

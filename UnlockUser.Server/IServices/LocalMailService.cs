@@ -117,6 +117,42 @@ public class LocalMailService(IHelpService helpService, ICredentialsService cred
         }
     }
 
+    // start: 2026-12-07
+    // Email sending without user's email credentials (as SendContactEmail), used when no user is logged in
+    public async Task SendSystemMail(List<string> recipients, string mailSubject, string mailContent)
+    {
+        try
+        {
+            var logo = ImageToBase64(Path.Combine(@"wwwroot/images/", "alvestakommun.png"));
+            using MailMessage _mail = new()
+            {
+                From = new MailAddress("no-reply@alvesta.se", "Unlock User"),
+                Subject = mailSubject,
+                Body = mailHtml.Replace("{content}", mailContent).Replace("{logo}", logo),
+                IsBodyHtml = true
+            };
+
+            foreach (var recipient in recipients)
+            {
+                var addr = recipient?.Trim();
+                if (!string.IsNullOrEmpty(addr))
+                    _mail.To.Add(new MailAddress(addr));
+            }
+
+            if (_mail.To.Count == 0)
+                return;
+
+            using SmtpClient _smtp = new("smtp.alvesta.local");
+            _smtp.Send(_mail);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError($"{nameof(SendSystemMail)}. \nError: {ex.Message}");
+            await _helpService.Error(ex);
+        }
+    }
+    // end
+
     #region Help methods
     public string ImageToBase64(string imgUrl = "")
     {
