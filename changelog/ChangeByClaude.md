@@ -1,5 +1,15 @@
 # UnlockUser
 
+## 2026-12-07 (9)
+Access decision page: offices for Personal are now chosen from a list, like schools, instead of free text. The list holds the offices of all employees in AD (`GetMembers("Employees")`), cached for 12 hours. The server accepts only offices from that list.
+
+- UnlockUser.Server/Controllers/AccessController.cs:4,23,32 — modified: `IMemoryCache` injected
+- UnlockUser.Server/Controllers/AccessController.cs:193-197 — modified: GET returns the offices list when Personal is requested
+- UnlockUser.Server/Controllers/AccessController.cs:235-241 — modified: offices checked against the AD list
+- UnlockUser.Server/Controllers/AccessController.cs:449,471 — modified: `DecisionView` returns `offices`
+- UnlockUser.Server/Controllers/AccessController.cs:483-496 — added: `OfficeNames`
+- unlockuser.client/src/pages/open/AccessDecision.jsx:157-170 — modified: offices Autocomplete with options, no free text
+
 ## 2026-12-07 (8)
 Access decision page: Personal and Studenter are unchecked at the start. If the manager checks Personal, two more fields appear: a checkbox "Godkänn för alla mina medarbetare" and a field where the manager types office names (several, Enter after each). At least one of them is required. If Studenter is checked, a multi-select shows all schools from `catalogs/schools`, and at least one is required. The chosen scope is saved on the request and sent as lists in the Topdesk case and in the requester's email. Schools are checked against the catalog on the server.
 

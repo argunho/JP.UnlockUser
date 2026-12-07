@@ -1,6 +1,7 @@
 // start: 2026-12-07
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Memory; // 2026-12-07
 using System.Net;
 using System.Text;
 
@@ -19,6 +20,7 @@ public class AccessController(
     ILocalFileService localFile,
     IHelpService help,
     TopdeskService topdesk,
+    IMemoryCache cache, // 2026-12-07 - offices list from AD
     ILogger<AccessController> logger) : ControllerBase
 {
     private readonly IADService _provider = provider;
@@ -27,6 +29,7 @@ public class AccessController(
     private readonly ILocalFileService _localFile = localFile;
     private readonly IHelpService _help = help;
     private readonly TopdeskService _topdesk = topdesk;
+    private readonly IMemoryCache _cache = cache; // 2026-12-07
     private readonly ILogger<AccessController> _logger = logger;
 
     private const string RequestsFile = "catalogs/access-requests";
@@ -187,7 +190,11 @@ public class AccessController(
             // start: 2026-12-07 - schools to choose from when Studenter is requested
             var schools = request.Groups.Contains("Studenter", StringComparer.OrdinalIgnoreCase) && request.Approved == null
                 ? await SchoolNames() : null;
-            return Ok(DecisionView(request, schools));
+            // start: 2026-12-07 - offices to choose from when Personal is requested
+            var offices = request.Groups.Contains("Personal", StringComparer.OrdinalIgnoreCase) && request.Approved == null
+                ? OfficeNames() : null;
+            return Ok(DecisionView(request, schools, offices));
+            // end
             // end
         }
         catch (Exception ex)
@@ -225,11 +232,13 @@ public class AccessController(
                 var personal = approved.Contains("Personal", StringComparer.OrdinalIgnoreCase);
                 var students = approved.Contains("Studenter", StringComparer.OrdinalIgnoreCase);
 
-                List<string> offices = personal
-                    ? [.. (model.Offices ?? []).Select(s => s?.Trim() ?? "").Where(x => x.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)]
+                // start: 2026-12-07 - offices are chosen from the AD offices list, as schools
+                List<string> offices = personal && (model.Offices ?? []).Count > 0
+                    ? [.. OfficeNames().Where(x => model.Offices!.Contains(x, StringComparer.OrdinalIgnoreCase))]
                     : [];
                 if (personal && !model.AllEmployees && offices.Count == 0)
-                    return Ok(Warning("Personal: välj \"Alla mina medarbetare\" eller ange minst en arbetsplats."));
+                    return Ok(Warning("Personal: välj \"Alla mina medarbetare\" eller välj minst en arbetsplats."));
+                // end
 
                 List<string> schools = [];
                 if (students)
@@ -437,7 +446,7 @@ public class AccessController(
     private static object Warning(string msg) => new { color = "warning", msg };
 
     // Data for the decision page, without the manager's username and email
-    private static object DecisionView(AccessRequestModel request, List<string>? schools = null) => new // 2026-12-07 - schools
+    private static object DecisionView(AccessRequestModel request, List<string>? schools = null, List<string>? offices = null) => new // 2026-12-07 - schools, offices
     {
         request.Id,
         request.DisplayName,
@@ -458,7 +467,8 @@ public class AccessController(
         request.ApprovedAllEmployees,
         request.ApprovedOffices,
         request.ApprovedSchools,
-        Schools = schools
+        Schools = schools,
+        Offices = offices // 2026-12-07
         // end
     };
 
@@ -469,6 +479,20 @@ public class AccessController(
         var schools = await _localFile.GetEncryptedFile<List<School>>("catalogs/schools") ?? [];
         return [.. schools.Select(s => s.Name).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x)];
     }
+
+    // start: 2026-12-07
+    // Offices of the employees (Personal) in AD, cached because the AD search is slow
+    private List<string> OfficeNames()
+    {
+        return _cache.GetOrCreate("access:offices", entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(12);
+            var users = _provider.GetUsers(_provider.GetMembers("Employees"), "Personal");
+            return users.Select(s => s.Office?.Trim()).Where(x => !string.IsNullOrEmpty(x)).Select(x => x!)
+                .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList();
+        }) ?? [];
+    }
+    // end
 
     // Scope of the approved permissions, for the Topdesk case and the requester's email
     private static string ScopeHtml(AccessRequestModel request)

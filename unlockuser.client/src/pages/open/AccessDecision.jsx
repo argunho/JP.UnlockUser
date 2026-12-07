@@ -154,18 +154,20 @@ function AccessDecision() {
                     control={<Checkbox checked={allEmployees} onChange={() => setAllEmployees(prev => !prev)} />}
                     label="Godkänn för alla mina medarbetare"
                   />
+                  {/* start: 2026-12-07 - offices are chosen from the list, as schools */}
                   <Autocomplete
                     multiple
-                    freeSolo
                     fullWidth
-                    options={[]}
+                    disableCloseOnSelect
+                    options={request.offices ?? []}
                     value={offices}
                     disabled={pending}
-                    onChange={(e, value) => setOffices(value.map(x => x.trim()).filter(x => x.length > 0))}
+                    onChange={(e, value) => setOffices(value)}
                     renderInput={(params) => <TextField {...params}
                       label="Arbetsplatser"
-                      helperText="Skriv namnet på en arbetsplats och tryck Enter. Du kan lägga till flera." />}
+                      helperText="Välj en eller flera arbetsplatser." />}
                   />
+                  {/* end */}
                 </div>}
 
                 {/* Studenter: schools */}
