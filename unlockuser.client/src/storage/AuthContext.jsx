@@ -5,7 +5,7 @@ import { createContext, useState } from "react";
 // eslint-disable-next-line react-refresh/only-export-components
 export const AuthContext = createContext({
     isAuthorized: false,
-    isLimitedAuthorized: false,
+    isUnauthorized: false,
     authorize: () => {},
     logout: () => {},
 })
@@ -13,10 +13,10 @@ export const AuthContext = createContext({
 function AuthContextProvider({ children }) {
 
     const [authToken, setToken] = useState(localStorage.getItem("token") || sessionStorage.getItem("token"));
-    const [isLimited, setLimited] = useState(false);
+    const [isUnauthorized, setUnauthorized] = useState(false);
 
-    function authorize(token, isLimited = false) {
-        setLimited(isLimited);
+    function authorize(token, isUnauthorized = false) {
+        setUnauthorized(isUnauthorized);
         sessionStorage.setItem("token", token);
         setToken(token);
     }
@@ -29,7 +29,7 @@ function AuthContextProvider({ children }) {
 
     const value = {
         isAuthorized: !!authToken,
-        isLimitedAuthorized: isLimited,
+        isUnauthorized: isUnauthorized,
         authorize: authorize,
         logout: logout
     }

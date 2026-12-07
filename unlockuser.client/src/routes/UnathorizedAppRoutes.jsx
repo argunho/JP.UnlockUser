@@ -1,5 +1,5 @@
 //Layout 
-import LimitedLayout from "../layouts/LimitedLayout";
+import UnauthorizedLayout from "../layouts/UnauthorizedLayout";
 
 // Pages
 import NotFound from '../pages/NotFound';
@@ -15,11 +15,11 @@ import FetchContextProvider from "../storage/FetchContext";
 import SessionRoutes from "./SessionRoutes"; // 2026-12-07
 
 
-const LimitedAppRoutes = () => [
+const UnauthorizedAppRoutes = () => [
   {
     path: "/request-access",
     element: <FetchContextProvider>
-      <LimitedLayout />
+      <UnauthorizedLayout />
     </FetchContextProvider>,
     errorElement: <NotFound />,
     children: [
@@ -33,4 +33,4 @@ const LimitedAppRoutes = () => [
   ...SessionRoutes
 ];
 
-export default LimitedAppRoutes;
+export default UnauthorizedAppRoutes;

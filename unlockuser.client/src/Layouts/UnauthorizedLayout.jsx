@@ -6,7 +6,7 @@ import LinearLoading from '../components/blocks/LinearLoading';
 import Header from '../components/blocks/Header';
 
 
-function LimitedLayout() {
+function UnauthorizedLayout() {
 
     const navigation = useNavigation();
 
@@ -27,4 +27,4 @@ function LimitedLayout() {
     )
 }
 
-export default LimitedLayout;
+export default UnauthorizedLayout;

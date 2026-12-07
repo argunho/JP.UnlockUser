@@ -9,7 +9,7 @@ import AuthContextProvider, { AuthContext } from "./storage/AuthContext";
 // Routes
 import OpenRoutes from "./routes/OpenRoutes";
 import AppRoutes from "./routes/AppRoutes";
-import LimitedAppRoutes from "./routes/LimitedAppRoutes";
+import UnauthorizedAppRoutes from "./routes/UnauthorizedAppRoutes";
 
 // Css
 import './assets/css/index.css';
@@ -24,10 +24,10 @@ function App() {
 }
 
 function Root() {
-    const { isAuthorized, isLimitedAuthorized } = use(AuthContext);
+    const { isAuthorized, isUnauthorized } = use(AuthContext);
 
     const router = useMemo(() => {
-        const routes = !isAuthorized ? OpenRoutes() : (isLimitedAuthorized ? LimitedAppRoutes() : AppRoutes());
+        const routes = !isAuthorized ? OpenRoutes() : (isUnauthorized ? UnauthorizedAppRoutes() : AppRoutes());
         return createBrowserRouter(routes);
     }, [isAuthorized]);
 
