@@ -1,5 +1,10 @@
 # UnlockUser
 
+## 2026-12-07 (13)
+RequestAccess: the group checkboxes are now also disabled while the user has an open Topdesk case or a send is in progress. Each Checkbox had its own `disabled` prop, and that prop overrides the `disabled` of the surrounding `FormControl` fieldset.
+
+- unlockuser.client/src/pages/auth-limited/RequestAccess.jsx:116 — modified: `disabled` also checks `openCase` and `pending`
+
 ## 2026-12-07 (12)
 RequestAccess: if the user has an approved request whose Topdesk case is still open (status not "Slutförd"/"Stängd"), the page shows a message with the case number and the groups. The form and the send button are disabled. The server refuses a new request in the same situation. If Topdesk can't be reached, the case is treated as open. New endpoint: `GET api/access/case`.
 

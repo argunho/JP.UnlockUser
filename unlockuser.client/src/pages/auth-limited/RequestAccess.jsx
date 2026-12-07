@@ -113,7 +113,7 @@ function RequestAccess() {
                     name="groups"
                     value={item.value}
                     checked={selected.includes(item.value) || isPending(item.value)} // 2026-12-07
-                    disabled={isPending(item.value)} // 2026-12-07
+                    disabled={isPending(item.value) || !!openCase || pending} // 2026-12-07 - explicit prop overrides the fieldset's disabled
                     onChange={() => onToggle(item.value)} />}
                   label={<span><b>{item.label}</b> – {item.description}{isPending(item.value) && <i> (ansökan skickad, väntar på chefens beslut)</i>}</span>} // 2026-12-07
                 />
