@@ -107,10 +107,10 @@ function Overview() {
 
     function handleLoginCheck() {
         setLoginCheck(login => !login);
-        if(success || pending || response)
+        if (success || pending || response)
             handleResponse(null);
     }
-    
+
     async function checkLogin() {
         const password = passwordRef.current?.value;// start: 2026-11-09 13:33
         if (!password || password.length == 0)
@@ -196,7 +196,8 @@ function Overview() {
                 </IconButton>
             }
         }] : []),
-        {  label: "", value: "Kontrollera inloggning", icon: Login, props: {
+        {
+            label: "", value: "Kontrollera inloggning", icon: Login, props: {
                 secondaryAction: <IconButton onClick={() => setLoginCheck(login => !login)} sx={{ marginRight: "20px" }}>
                     <Password />
                 </IconButton>
@@ -229,23 +230,23 @@ function Overview() {
         <div className="d-row ai-stretch w-100 view-wrapper">
 
             {/* User profile info */}
-            <section className="d-column jc-start ai-start w-100 view">
-                <div className="profile-card-header d-row jc-start ai-center w-100">
-                    <Avatar className="profile-avatar">{initials}</Avatar>
+            <section className="d-column jc-start ai-start w-100 box-primary">
+                <div className="box-card-header d-row jc-start ai-center w-100">
+                    <Avatar className="box-avatar">{initials}</Avatar>
                     <div className="d-column ai-start">
                         <h2>{user?.displayName ?? user?.username}</h2>
-                        <span className="profile-subtitle">{user?.title ? user?.title : (isEmployee ? "Anställd" : "Student")}</span>
+                        <span className="box-subtitle">{user?.title ? user?.title : (isEmployee ? "Anställd" : "Student")}</span>
                     </div>
                 </div>
 
-                <List className="profile-list" disablePadding>
+                <List className="box-list" disablePadding>
                     {profileFields.map(({ label, value, icon: Icon, collapse, props }) => <Fragment key={label} /* 2026-11-20 13:10 - the key must be on the outer element */>
                         <ListItem
                             // divider={index < profileFields.length - 1}, index
                             disableGutters
                             {...props}
                         >
-                            <ListItemIcon className="profile-list-icon">
+                            <ListItemIcon className="box-list-icon">
                                 <Icon />
                             </ListItemIcon>
                             <ListItemText primary={value} secondary={label} />
@@ -259,7 +260,7 @@ function Overview() {
                                     const collapseProps = !!item?.link ? { onClick: () => navigate(item.link) } : null;
                                     return <ListItem className="w-100" key={index} {...collapseProps}>
                                         <ListItemIcon>
-                                            <Avatar className="profile-avatar-small">{Initials(item?.primary)}</Avatar>
+                                            <Avatar className="box-avatar-small">{Initials(item?.primary)}</Avatar>
                                         </ListItemIcon>
                                         <ListItemText primary={item?.primary} secondary={item?.secondary} />
                                     </ListItem>
@@ -271,7 +272,7 @@ function Overview() {
             </section>
 
             {/* If the user is a member of any password management group. */}
-            <section className="d-column jc-start ai-start search w-100 swing-in-right-bck">
+            <section className="d-column jc-start ai-start box-secondary w-100 swing-in-right-bck">
                 <TextField
                     fullWidth
                     key={message.msg}
@@ -346,32 +347,32 @@ function Overview() {
 
         {/* Modal form */}
         {loginCheck && <ModalForm onClose={handleLoginCheck} label="Inloggningskontroll" >
-                <TextField
-                    fullWidth
-                    key={`${success?.toString()}${response?.msg?.toString()}`}
-                    label="Lösenord"
-                    type="password"
-                    disabled={pending}
-                    inputRef={passwordRef} // 2026-11-09 13:33
-                    placeholder="Ange lösenord ..."
-                    error={!!response}
-                    success={success}
-                    helperText={response?.msg ?? "Ange lösenord för att kontrollera inloggning."}
-                    InputProps={{
-                        endAdornment: <InputAdornment position="end">
-                            <IconButton
-                                onClick={checkLogin}
-                            >
-                               {success ? <Check color="success" /> : (response ? <Error color="error" /> : (pending ? <CircularProgress size={20} /> : <Send />))}
-                            </IconButton>
-                        </InputAdornment>
-                    }}
-                    onKeyDown={(e) => {
-                        if (e.key === "Enter")
-                            checkLogin(); // 2026-11-09 13:33
-                    }}
-                />
-        </ModalForm>}   
+            <TextField
+                fullWidth
+                key={`${success?.toString()}${response?.msg?.toString()}`}
+                label="Lösenord"
+                type="password"
+                disabled={pending}
+                inputRef={passwordRef} // 2026-11-09 13:33
+                placeholder="Ange lösenord ..."
+                error={!!response}
+                success={success}
+                helperText={response?.msg ?? "Ange lösenord för att kontrollera inloggning."}
+                InputProps={{
+                    endAdornment: <InputAdornment position="end">
+                        <IconButton
+                            onClick={checkLogin}
+                        >
+                            {success ? <Check color="success" /> : (response ? <Error color="error" /> : (pending ? <CircularProgress size={20} /> : <Send />))}
+                        </IconButton>
+                    </InputAdornment>
+                }}
+                onKeyDown={(e) => {
+                    if (e.key === "Enter")
+                        checkLogin(); // 2026-11-09 13:33
+                }}
+            />
+        </ModalForm>}
     </>
 }
 

@@ -14,14 +14,14 @@ function TabPanel({ children, primary, secondary, initialsView }) {
 
     const navigate = useNavigate();
 
-    
+
     const initials = initialsView ? Initials(primary) : null;
 
     return <div className="d-row jc-between menu-div w-100">
 
         {/* Welcome title */}
         <div className="label-wrapper d-row jc-start">
-            {initials && <Avatar className="profile-avatar">{initials}</Avatar>}
+            {initials && <Avatar className="box-avatar">{initials}</Avatar>}
             <p className="d-column ai-start">
                 {primary}
                 {secondary && <>

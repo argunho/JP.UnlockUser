@@ -15,7 +15,7 @@ function ListView({ list: items, avatar, initials, styles, fullWith = true, onCl
                 >
                     {(avatar || initials) && <ListItemAvatar>
                         {avatar && <Avatar>{avatar}</Avatar>}
-                        {initials && <Avatar className="profile-avatar-small">{Initials(item?.displayName)}</Avatar>}
+                        {initials && <Avatar className="box-avatar-small">{Initials(item?.displayName)}</Avatar>}
                     </ListItemAvatar>}
                     <ListItemText
                         primary={item?.primary}

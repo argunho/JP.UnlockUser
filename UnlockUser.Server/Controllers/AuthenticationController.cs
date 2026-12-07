@@ -329,36 +329,36 @@ public class AuthenticationController(IADService provider, IConfiguration config
             var userGroups = _provider.GetUserGroups(authorizedUser);
             HashSet<string> roles = [];
 
-            //void OpenAccess()
-            //{
-            //    roles.Add("ITGroup");
-            //    claims.Add(new("OpenAccess", "ok"));
-            //    openAccess = true;
-            //}
+            void OpenAccess()
+            {
+                roles.Add("ITGroup");
+                claims.Add(new("OpenAccess", "ok"));
+                openAccess = true;
+            }
 
-            //if (userGroups.Contains("Azure-Utvecklare Test", StringComparer.OrdinalIgnoreCase))
-            //{
-            //    roles.Add("DevelopTeam");
-            //    if (string.IsNullOrEmpty(impersonating))
-            //        claims.Add(new("DevelopAccess", "ok"));
-            //    OpenAccess();
-            //}
-            //else if (userGroups.Contains("TEIS IT avdelning", StringComparer.OrdinalIgnoreCase))
-            //    OpenAccess();
-            //else if (userGroups.Contains("TEIS Kontaktcenter", StringComparer.OrdinalIgnoreCase))
-            //{
-            //    roles.Add("KCGroup");
-            //    claims.Add(new("LimitedAccess", "ok"));
-            //    limitedAccess = true;
-            //}
+            if (userGroups.Contains("Azure-Utvecklare Test", StringComparer.OrdinalIgnoreCase))
+            {
+                roles.Add("DevelopTeam");
+                if (string.IsNullOrEmpty(impersonating))
+                    claims.Add(new("DevelopAccess", "ok"));
+                OpenAccess();
+            }
+            else if (userGroups.Contains("TEIS IT avdelning", StringComparer.OrdinalIgnoreCase))
+                OpenAccess();
+            else if (userGroups.Contains("TEIS Kontaktcenter", StringComparer.OrdinalIgnoreCase))
+            {
+                roles.Add("KCGroup");
+                claims.Add(new("LimitedAccess", "ok"));
+                limitedAccess = true;
+            }
 
-            //permissionGroups?.RemoveAll(x => !userGroups.Contains(x.Permission!));
-            //permissionGroups ??= [];
+            permissionGroups?.RemoveAll(x => !userGroups.Contains(x.Permission!));
+            permissionGroups ??= [];
 
-            //var managers = await _localFileService.GetEncryptedFile<List<User>>("catalogs/managers");
-            //var currentManager = managers?.FirstOrDefault(x => x.Username != null && x.Username.Equals(authorizedUser?.Name.ToString(), StringComparison.OrdinalIgnoreCase));
-            //if(currentManager != null)
-            //    roles.Add("IsManager");
+            var managers = await _localFileService.GetEncryptedFile<List<User>>("catalogs/managers");
+            var currentManager = managers?.FirstOrDefault(x => x.Username != null && x.Username.Equals(authorizedUser?.Name.ToString(), StringComparison.OrdinalIgnoreCase));
+            if (currentManager != null)
+                roles.Add("IsManager");
 
             // Failed! Permission missed
             permissionGroups = [];
@@ -378,8 +378,8 @@ public class AuthenticationController(IADService provider, IConfiguration config
             // Get employees lis by user permissions groups 
             if (openAccess || limitedAccess)
                 await _dashboardService.GetCachedGroupsUsers();
-            //else if(authorizedUser != null)
-            //    await _dashboardService.StoreUsersByGroup(authorizedUser?.Name!.ToString(), currentModerator?.Permissions?.Groups);
+            else if (authorizedUser != null)
+                await _dashboardService.StoreUsersByGroup(authorizedUser?.Name!.ToString(), currentModerator?.Permissions?.Groups);
 
             claims.Add(new("Email", authorizedUser.EmailAddress));
             claims.Add(new("DisplayName", authorizedUser.DisplayName));

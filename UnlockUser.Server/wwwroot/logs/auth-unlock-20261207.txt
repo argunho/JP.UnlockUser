@@ -14,3 +14,15 @@
 2026-12-07 15:12:56.009 +01:00 [INF] Autentisering utförd vid: 2026-12-07 15:12. User: 790822asla. Department: IT avdelning. Office: IT avdelning.
 2026-12-07 15:21:59.827 +01:00 [INF] Autentisering utförd vid: 2026-12-07 15:21. User: 790822asla. Department: IT avdelning. Office: IT avdelning.
 2026-12-07 15:23:46.578 +01:00 [INF] Autentisering utförd vid: 2026-12-07 15:23. User: 790822asla. Department: IT avdelning. Office: IT avdelning.
+2026-12-07 16:28:17.475 +01:00 [INF] Autentisering utförd vid: 2026-12-07 16:28. User: 790822asla. Department: IT avdelning. Office: IT avdelning.
+2026-12-07 16:40:24.015 +01:00 [INF] Autentisering utförd vid: 2026-12-07 16:40. User: 790822asla. Department: IT avdelning. Office: IT avdelning.
+2026-12-07 16:45:49.546 +01:00 [INF] Access request 384e42e886ae4e2497cd727c7929f2b4 for Personal, Studenter sent by 790822asla to manager aslan.khadizov@alvesta.se.
+2026-12-07 17:26:03.820 +01:00 [INF] Autentisering utförd vid: 2026-12-07 17:26. User: 790822asla. Department: IT avdelning. Office: IT avdelning.
+2026-12-07 17:26:30.945 +01:00 [INF] Access request 948d6c0973e94d7a8ed94bc49813400c for Personal, Studenter sent by 790822asla to manager aslan.khadizov@alvesta.se.
+2026-12-07 20:02:38.775 +01:00 [INF] Autentisering utförd vid: 2026-12-07 20:02. User: 790822asla. Department: IT avdelning. Office: IT avdelning.
+2026-12-07 20:04:24.963 +01:00 [INF] Autentisering utförd vid: 2026-12-07 20:04. User: 790822asla. Department: IT avdelning. Office: IT avdelning.
+2026-12-07 20:11:27.701 +01:00 [INF] Access request 948d6c0973e94d7a8ed94bc49813400c for 790822asla: approved [Personal, Studenter], rejected [] by andre.viebke@alvesta.se.
+2026-12-07 20:12:35.271 +01:00 [INF] Autentisering utförd vid: 2026-12-07 20:12. User: 790822asla. Department: IT avdelning. Office: IT avdelning.
+2026-12-07 20:19:17.127 +01:00 [INF] Autentisering utförd vid: 2026-12-07 20:19. User: 790822asla. Department: IT avdelning. Office: IT avdelning.
+2026-12-07 20:25:58.072 +01:00 [INF] Autentisering utförd vid: 2026-12-07 20:25. User: 790822asla. Department: IT avdelning. Office: IT avdelning.
+2026-12-07 20:41:45.094 +01:00 [INF] Autentisering utförd vid: 2026-12-07 20:41. User: 790822asla. Department: IT avdelning. Office: IT avdelning.
