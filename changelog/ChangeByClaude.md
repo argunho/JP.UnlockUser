@@ -1,5 +1,10 @@
 # UnlockUser
 
+## 2026-12-07 (11)
+Removed the test override of the manager's email in the access request. The request email now goes to the real manager from AD.
+
+- UnlockUser.Server/Controllers/AccessController.cs:144 — deleted: `request.ManagerEmail = "<test address>"`
+
 ## 2026-12-07 (10)
 Access decision page: the offices list for Personal now holds only offices whose division equals the manager's division. The manager's division is saved on the request (`ManagerDivision`). For older requests it is looked up in AD. Office/division pairs of all employees are cached for 12 hours under the new key `access:office-divisions`. The server accepts only offices from the manager's division. If the manager has no division in AD, the list is empty, and only "Alla mina medarbetare" can be chosen.
 

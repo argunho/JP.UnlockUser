@@ -141,7 +141,6 @@ public class AccessController(
 
             var link = $"{Request.Scheme}://{Request.Host}/access/decision/{request.Id}"; // 2026-12-07 - React page in OpenRoutes
 
-            request.ManagerEmail = "aslan.khadizov@alvesta.se"; // For testing purposes, replace with actual manager email in production
             // Mail to the manager
             StringBuilder managerMail = new();
             managerMail.Append($"<p>Hej {Encode(request.ManagerName)},</p>");
