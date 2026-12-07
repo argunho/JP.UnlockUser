@@ -1,5 +1,13 @@
 # UnlockUser
 
+## 2026-12-07 (12)
+RequestAccess: if the user has an approved request whose Topdesk case is still open (status not "Slutförd"/"Stängd"), the page shows a message with the case number and the groups. The form and the send button are disabled. The server refuses a new request in the same situation. If Topdesk can't be reached, the case is treated as open. New endpoint: `GET api/access/case`.
+
+- UnlockUser.Server/Controllers/AccessController.cs:70-90 — added: `GetOpenCase` (`GET api/access/case`)
+- UnlockUser.Server/Controllers/AccessController.cs:118-122 — added: open-case check in `PostAccessRequest`
+- UnlockUser.Server/Controllers/AccessController.cs:536-570 — added: `OpenCase` helper (status check in Topdesk)
+- unlockuser.client/src/pages/auth-limited/RequestAccess.jsx:33,44-47,105,123-133,145 — modified: load the open case, show the message, disable the form and the button
+
 ## 2026-12-07 (11)
 Removed the test override of the manager's email in the access request. The request email now goes to the real manager from AD.
 

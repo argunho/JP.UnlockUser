@@ -66,6 +66,27 @@ public class AccessController(
             return BadRequest(await Error(ex, nameof(GetPendingGroups)));
         }
     }
+
+    // start: 2026-12-07
+    // The logged user's approved request whose Topdesk case is still open: no new request until it is done
+    [HttpGet("case")]
+    public async Task<IActionResult> GetOpenCase()
+    {
+        try
+        {
+            var username = _credentials.GetClaim("username");
+            var open = await OpenCase(username);
+            if (open == null)
+                return Ok(new { open = false });
+
+            return Ok(new { open = true, open.CaseNumber, open.ApprovedGroups, open.DecisionDate });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(await Error(ex, nameof(GetOpenCase)));
+        }
+    }
+    // end
     #endregion
     // end
 
@@ -93,6 +114,12 @@ public class AccessController(
 
             if (string.IsNullOrEmpty(username))
                 return Ok(_help.Warning("Användaruppgifter saknas. Logga in igen."));
+
+            // start: 2026-12-07 - no new request while an approved request's Topdesk case is open
+            var openCase = await OpenCase(username);
+            if (openCase != null)
+                return Ok(_help.Warning($"Du har redan ett pågående ärende ({openCase.CaseNumber}) hos IT-avdelningen om behörighet. Du kan inte skicka en ny ansökan förrän ärendet är avslutat."));
+            // end
 
             // Manager is stored as distinguished name in AD
             using var manager = _provider.FindUser(managerDn);
@@ -505,6 +532,43 @@ public class AccessController(
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(x => x)];
     }
+
+    // start: 2026-12-07
+    // Newest approved request of the user whose Topdesk case is not finished/closed yet
+    private async Task<AccessRequestModel?> OpenCase(string? username)
+    {
+        if (string.IsNullOrEmpty(username))
+            return null;
+
+        var approved = (await GetRequests()).Values
+            .Where(x => x.Approved == true && !string.IsNullOrEmpty(x.CaseNumber)
+                && string.Equals(x.Username, username, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(x => x.DecisionDate)
+            .ToList();
+
+        foreach (var request in approved)
+        {
+            try
+            {
+                var res = await _topdesk.GetData<Dictionary<string, object>>($"incidents/number/{request.CaseNumber}");
+                var status = res != null && res.TryGetValue("processingStatus", out var st) && st is Newtonsoft.Json.Linq.JObject jo
+                    ? jo["name"]?.ToString() : null;
+
+                if (!string.Equals(status, "Slutförd", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(status, "Stängd", StringComparison.OrdinalIgnoreCase))
+                    return request;
+            }
+            catch (Exception ex)
+            {
+                // Topdesk not reachable: treat the case as open, the user can not send a duplicate request
+                _logger.LogWarning("Topdesk case {case} status could not be checked: {msg}", request.CaseNumber, ex.Message);
+                return request;
+            }
+        }
+
+        return null;
+    }
+    // end
 
     // Manager's division: saved on the request, looked up in AD for older requests
     private string? ManagerDivision(AccessRequestModel request)

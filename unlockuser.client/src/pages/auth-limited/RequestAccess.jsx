@@ -30,6 +30,7 @@ function RequestAccess() {
   const { fetchData, pending, response, handleResponse } = use(FetchContext);
   const [selected, setSelected] = useState([]); // 2026-12-07 - list of chosen groups
   const [pendingGroups, setPendingGroups] = useState([]); // 2026-12-07 - groups already requested, waiting for the manager
+  const [openCase, setOpenCase] = useState(null); // 2026-12-07 - approved request with an open Topdesk case
 
   // Manager claim may be a distinguished name ("CN=Name,OU=..."), show only the name
   const manager = claims?.manager?.match(/^CN=([^,]+)/i)?.[1] ?? claims?.manager;
@@ -39,6 +40,11 @@ function RequestAccess() {
     async function loadPending() {
       const res = await fetchData({ api: "access/pending", action: "return" });
       if (Array.isArray(res)) setPendingGroups(res);
+
+      // start: 2026-12-07 - open Topdesk case blocks new requests
+      const caseRes = await fetchData({ api: "access/case", action: "return" });
+      if (caseRes?.open) setOpenCase(caseRes);
+      // end
     }
     loadPending();
   }, [fetchData]);
@@ -96,7 +102,7 @@ function RequestAccess() {
 
         {/* Request form */}
         <form onSubmit={onSubmit} className="w-100" style={{ marginTop: "20px" }}>
-          <FormControl component="fieldset" disabled={pending}>
+          <FormControl component="fieldset" disabled={pending || !!openCase}> {/* 2026-12-07 */}
             {/* start: 2026-12-07 - checkboxes, one or several groups */}
             <FormLabel component="legend">Välj en eller flera behörigheter du vill ansöka om</FormLabel>
             <FormGroup>
@@ -117,7 +123,16 @@ function RequestAccess() {
           </FormControl>
 
           {/* start: 2026-12-07 */}
-          {allPending && <p><i>Du har redan skickat ansökan om alla behörigheter. Du får ett mejl när din chef har fattat beslut.</i></p>}
+          {openCase && <Message
+            res={{
+              color: "info",
+              msg: `Du har ett pågående ärende hos IT-avdelningen${openCase.caseNumber ? ` (ärendenummer <b>${openCase.caseNumber}</b>)` : ""}`
+                + `${openCase.approvedGroups?.length > 0 ? ` om behörighet för <b>${openCase.approvedGroups.join(", ")}</b>` : ""}, som din chef har godkänt.
+`
+                + "Du kan inte skicka en ny ansökan förrän ärendet är avslutat."
+            }}
+            close={false} />}
+          {!openCase && allPending && <p><i>Du har redan skickat ansökan om alla behörigheter. Du får ett mejl när din chef har fattat beslut.</i></p>}
           {/* end */}
 
           {/* Response message */}
@@ -127,7 +142,7 @@ function RequestAccess() {
           {/* Form buttons */}
           <FormButtons
             label="Skicka ansökan"
-            disabled={selected.length === 0 || pending || allPending} // 2026-12-07
+            disabled={selected.length === 0 || pending || allPending || !!openCase} // 2026-12-07
             loading={pending}
             props={{ variant: "contained", color: "primary" }}
           />
