@@ -127,7 +127,8 @@ public class AccessController(
                     Department = department,
                     ManagerName = manager.DisplayName,
                     ManagerEmail = manager.EmailAddress,
-                    ManagerUsername = manager.SamAccountName // 2026-12-07
+                    ManagerUsername = manager.SamAccountName, // 2026-12-07
+                    ManagerDivision = manager.Division // 2026-12-07
                 };
 
                 requests[request.Id] = request;
@@ -192,7 +193,7 @@ public class AccessController(
                 ? await SchoolNames() : null;
             // start: 2026-12-07 - offices to choose from when Personal is requested
             var offices = request.Groups.Contains("Personal", StringComparer.OrdinalIgnoreCase) && request.Approved == null
-                ? OfficeNames() : null;
+                ? OfficeNames(ManagerDivision(request)) : null; // 2026-12-07 - only the manager's division
             return Ok(DecisionView(request, schools, offices));
             // end
             // end
@@ -234,7 +235,7 @@ public class AccessController(
 
                 // start: 2026-12-07 - offices are chosen from the AD offices list, as schools
                 List<string> offices = personal && (model.Offices ?? []).Count > 0
-                    ? [.. OfficeNames().Where(x => model.Offices!.Contains(x, StringComparer.OrdinalIgnoreCase))]
+                    ? [.. OfficeNames(ManagerDivision(request)).Where(x => model.Offices!.Contains(x, StringComparer.OrdinalIgnoreCase))] // 2026-12-07 - only the manager's division
                     : [];
                 if (personal && !model.AllEmployees && offices.Count == 0)
                     return Ok(Warning("Personal: välj \"Alla mina medarbetare\" eller välj minst en arbetsplats."));
@@ -481,16 +482,49 @@ public class AccessController(
     }
 
     // start: 2026-12-07
-    // Offices of the employees (Personal) in AD, cached because the AD search is slow
-    private List<string> OfficeNames()
+    // Offices of the employees (Personal) in AD whose division equals the manager's division.
+    // Office/division pairs are cached because the AD search is slow.
+    private List<string> OfficeNames(string? division)
     {
-        return _cache.GetOrCreate("access:offices", entry =>
+        if (string.IsNullOrWhiteSpace(division))
+            return [];
+
+        var pairs = _cache.GetOrCreate("access:office-divisions", entry =>
         {
             entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(12);
             var users = _provider.GetUsers(_provider.GetMembers("Employees"), "Personal");
-            return users.Select(s => s.Office?.Trim()).Where(x => !string.IsNullOrEmpty(x)).Select(x => x!)
-                .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList();
+            return users
+                .Where(x => !string.IsNullOrWhiteSpace(x.Office) && !string.IsNullOrWhiteSpace(x.Division))
+                .Select(s => (Office: s.Office!.Trim(), Division: s.Division!.Trim()))
+                .Distinct()
+                .ToList();
         }) ?? [];
+
+        return [.. pairs
+            .Where(x => string.Equals(x.Division, division.Trim(), StringComparison.OrdinalIgnoreCase))
+            .Select(s => s.Office)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(x => x)];
+    }
+
+    // Manager's division: saved on the request, looked up in AD for older requests
+    private string? ManagerDivision(AccessRequestModel request)
+    {
+        if (!string.IsNullOrWhiteSpace(request.ManagerDivision))
+            return request.ManagerDivision;
+
+        try
+        {
+            using var manager = !string.IsNullOrEmpty(request.ManagerUsername)
+                ? _provider.FindUser(request.ManagerUsername)
+                : (!string.IsNullOrEmpty(request.ManagerEmail) ? _provider.FindUserByEmail(request.ManagerEmail) : null);
+            return manager?.Division;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning("Manager division not found for access request {id}: {msg}", request.Id, ex.Message);
+            return null;
+        }
     }
     // end
 

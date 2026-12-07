@@ -165,7 +165,7 @@ function AccessDecision() {
                     onChange={(e, value) => setOffices(value)}
                     renderInput={(params) => <TextField {...params}
                       label="Arbetsplatser"
-                      helperText="Välj en eller flera arbetsplatser." />}
+                      helperText={(request.offices?.length ?? 0) > 0 ? "Välj en eller flera arbetsplatser i din förvaltning." : "Inga arbetsplatser hittades för din förvaltning."} />} // 2026-12-07
                   />
                   {/* end */}
                 </div>}

@@ -24,6 +24,7 @@ public class AccessRequestModel
     public string? ManagerName { get; set; }
     public string? ManagerEmail { get; set; }
     public string? ManagerUsername { get; set; } // 2026-12-07 - SamAccountName, used to validate the manager's password
+    public string? ManagerDivision { get; set; } // 2026-12-07 - offices the manager can choose belong to this division
 
     public DateTime Date { get; set; } = DateTime.Now;
 

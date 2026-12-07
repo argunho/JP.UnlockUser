@@ -1,5 +1,14 @@
 # UnlockUser
 
+## 2026-12-07 (10)
+Access decision page: the offices list for Personal now holds only offices whose division equals the manager's division. The manager's division is saved on the request (`ManagerDivision`). For older requests it is looked up in AD. Office/division pairs of all employees are cached for 12 hours under the new key `access:office-divisions`. The server accepts only offices from the manager's division. If the manager has no division in AD, the list is empty, and only "Alla mina medarbetare" can be chosen.
+
+- UnlockUser.Server/Models/AccessRequestModel.cs:27 — modified: `ManagerDivision`
+- UnlockUser.Server/Controllers/AccessController.cs:130-131 — modified: `ManagerDivision` saved with the request
+- UnlockUser.Server/Controllers/AccessController.cs:196,238 — modified: offices filtered by the manager's division
+- UnlockUser.Server/Controllers/AccessController.cs:483-530 — modified/added: `OfficeNames(division)`, `ManagerDivision`
+- unlockuser.client/src/pages/open/AccessDecision.jsx:168 — modified: helper text when no offices are found
+
 ## 2026-12-07 (9)
 Access decision page: offices for Personal are now chosen from a list, like schools, instead of free text. The list holds the offices of all employees in AD (`GetMembers("Employees")`), cached for 12 hours. The server accepts only offices from that list.
 
