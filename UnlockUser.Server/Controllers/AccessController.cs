@@ -300,7 +300,6 @@ public class AccessController(
 
                     if (string.IsNullOrEmpty(managerUsername))
                         return Ok(Warning("Chefens konto kunde inte hittas i Active Directory. Kontakta IT-avdelningen."));
-                    managerUsername = "790822asla"; // For testing purposes, replace with actual manager username in production
                     var loginError = _provider.LoginCheck(managerUsername, model.Password);
                     if (!string.IsNullOrEmpty(loginError))
                     {
@@ -338,7 +337,6 @@ public class AccessController(
             var approvedText = string.Join(", ", request.ApprovedGroups);
             var rejectedText = string.Join(", ", request.RejectedGroups);
 
-            request.Email = "aslan.khadizov@alvesta.se"; // For testing purposes, replace with actual requester email in production
             // Mail to the requester about the decision
             if (!string.IsNullOrEmpty(request.Email))
             {

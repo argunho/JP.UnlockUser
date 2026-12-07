@@ -1,5 +1,11 @@
 # UnlockUser
 
+## 2026-12-07 (14)
+Removed the last test overrides in the access decision. The password is now validated against the real manager's account (`ManagerUsername` from the request), and the decision email goes to the real requester.
+
+- UnlockUser.Server/Controllers/AccessController.cs:303 — deleted: `managerUsername = "<test username>"`
+- UnlockUser.Server/Controllers/AccessController.cs:341 — deleted: `request.Email = "<test address>"`
+
 ## 2026-12-07 (13)
 RequestAccess: the group checkboxes are now also disabled while the user has an open Topdesk case or a send is in progress. Each Checkbox had its own `disabled` prop, and that prop overrides the `disabled` of the surrounding `FormControl` fieldset.
 
