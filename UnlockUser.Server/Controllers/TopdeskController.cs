@@ -97,6 +97,26 @@ public class TopdeskController(
                     return Ok();
             }
 
+            // start: 2026-12-07 - link access request cases created before AccessRequestId existed
+            if (cases!.Values.Any(x => x.AccessRequestId == null))
+            {
+                var requests = await _localFile.GetEncryptedFile<Dictionary<string, AccessRequestModel>>("catalogs/access-requests") ?? [];
+                bool linked = false;
+                foreach (var @case in cases.Where(x => x.Value.AccessRequestId == null))
+                {
+                    var request = requests.Values.FirstOrDefault(x => string.Equals(x.CaseNumber, @case.Key, StringComparison.OrdinalIgnoreCase));
+                    if (request == null)
+                        continue;
+
+                    @case.Value.AccessRequestId = request.Id;
+                    linked = true;
+                }
+
+                if (linked)
+                    await _localFile.EncrypteToFile(cases, "catalogs/cases");
+            }
+            // end
+
             List<CaseViewModel> list = [.. cases?.Select(s => new CaseViewModel {
                 Id = s.Key, // 2026-10-01
                 Primary = s.Value.AccessRequestId != null ? $"Behörighetsansökan – ärende nummer: {s.Key}" : $"Ärende nummer: {s.Key}", // 2026-12-07

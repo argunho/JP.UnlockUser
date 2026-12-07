@@ -1,5 +1,10 @@
 # UnlockUser
 
+## 2026-12-07 (16)
+Topdesk case list: cases created from an access request before `AccessRequestId` existed are now linked automatically. When the list is loaded, a case without `AccessRequestId` is matched to a request in `catalogs/access-requests` by case number, and the link is saved in `catalogs/cases`. The last access request case gets the new look and the grant button without a new Topdesk case.
+
+- UnlockUser.Server/Controllers/TopdeskController.cs:100-118 — added: linking of old access request cases in `GetCases`
+
 ## 2026-12-07 (15)
 Topdesk case list: a case created from an access request now looks different from other cases. It has a green left border, a green icon and the title "Behörighetsansökan – ärende nummer …". In the modal it has one button, "Lägg upp godkända behörigheter", that opens the new page `/topdesk/cases/access/:id`. The page shows the requester and only what the manager approved (groups, all employees and/or offices, schools). Its button (`POST api/access/grant/{id}`, DevelopTeam/ITGroup) adds only the approved permissions:
 1. the user is added to the AD security group (`Groups:Permission` in config) of each approved group, with the logged IT user's credentials (`PContexAccessCheck`);
