@@ -44,5 +44,10 @@ public class AccessRequestModel
     public List<string> ApprovedOffices { get; set; } = [];
     public List<string> ApprovedSchools { get; set; } = [];
     // end
+
+    // start: 2026-12-07 - IT has added the approved permissions
+    public DateTime? GrantedDate { get; set; }
+    public string? GrantedBy { get; set; }
+    // end
 }
 // end

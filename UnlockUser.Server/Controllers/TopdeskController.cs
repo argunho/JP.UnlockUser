@@ -99,11 +99,12 @@ public class TopdeskController(
 
             List<CaseViewModel> list = [.. cases?.Select(s => new CaseViewModel {
                 Id = s.Key, // 2026-10-01
-                Primary = $"Ärende nummer: {s.Key}",
+                Primary = s.Value.AccessRequestId != null ? $"Behörighetsansökan – ärende nummer: {s.Key}" : $"Ärende nummer: {s.Key}", // 2026-12-07
                 Secondary = s.Value.Date.ToString("g"),
                 Hidden = $"<h3>{s.Value.Title}</h3><br/>{s.Value.Text}",
                 HasActions = s.Value.Employees?.Count > 0,
-                OlderThan = (int)(DateTime.Now - s.Value.Date).TotalMinutes
+                OlderThan = (int)(DateTime.Now - s.Value.Date).TotalMinutes,
+                AccessRequestId = s.Value.AccessRequestId // 2026-12-07
             })!];
 
 

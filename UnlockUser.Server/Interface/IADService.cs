@@ -23,6 +23,7 @@ public interface IADService
     Task<Dictionary<string, List<User>>> GetEmployesByGroupName();
     List<string> GetSecurityGroupMembers(string? groupName);
     List<Manager> GetUserManagers(User user);
+    bool AddToSecurityGroup(string username, string groupName); // 2026-12-07
 
     PrincipalContext GetContext();
     void ResetPassword(UserFormModel model);

@@ -249,6 +249,26 @@ public class ADService(IHttpContextAccessor httpContextAccessor, ILocalFileServi
         return users;
     }
 
+    // start: 2026-12-07
+    // Add a user to a security group with the logged admin's credentials (session).
+    // Returns false if the user already is a member.
+    public bool AddToSecurityGroup(string username, string groupName)
+    {
+        using var context = PContexAccessCheck();
+        using var group = GroupPrincipal.FindByIdentity(context, IdentityType.SamAccountName, groupName)
+            ?? throw new Exception($"Säkerhetsgruppen {groupName} hittades inte i Active Directory.");
+        using var user = UserPrincipal.FindByIdentity(context, IdentityType.SamAccountName, username)
+            ?? throw new Exception($"Användaren {username} hittades inte i Active Directory.");
+
+        if (group.Members.Contains(user))
+            return false;
+
+        group.Members.Add(user);
+        group.Save();
+        return true;
+    }
+    // end
+
     // Get memebrs from security group
     public List<string?> GetSecurityGroupMembers(string? groupName)
     {

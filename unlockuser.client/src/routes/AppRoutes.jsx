@@ -28,6 +28,7 @@ import Contacts from "../pages/Contacts";
 import NotFound from "../pages/NotFound";
 import ErrorView from '../pages/ErrorView';
 import CasePage from '../pages/auth/CasePage';
+import AccessGrant from '../pages/auth/AccessGrant'; // 2026-12-07
 
 // Services
 import { loader, loaderById, loaderByParams, loaderBySession } from '../services/LoadFunctions'; // loaderApiGroups,
@@ -257,7 +258,15 @@ const AppRoutes = () => [
         element: <CasePage />,
         errorElement: <ErrorView />,
         loader: loaderById("topdesk/case/trail")
+      },
+      // start: 2026-12-07 - add the permissions approved in an access request
+      {
+        path: 'cases/access/:id',
+        element: <AccessGrant />,
+        errorElement: <ErrorView />,
+        loader: loaderById("access/grant")
       }
+      // end
     ]
   },
   {

@@ -7,7 +7,7 @@ import {
     ListItemText, Skeleton, Tooltip, Avatar,
     FormControlLabel, Checkbox
 } from "@mui/material";
-import { ArrowDropDown, ArrowDropUp, CalendarMonth, Delete, Download, Pageview } from "@mui/icons-material";
+import { ArrowDropDown, ArrowDropUp, CalendarMonth, Delete, Download, Pageview, VerifiedUser } from "@mui/icons-material"; // 2026-12-07
 import { useLoaderData, useNavigate, useRevalidator, useOutletContext } from 'react-router-dom';
 
 // Components
@@ -207,7 +207,8 @@ function Catalog({ label, api, fields, fullWidth, search, modal, download, dropd
                         {/* List item */}
                         <ListItem
                             className={`list-item${fullWidth || ((ind + 1) === items?.length && (items?.length % 2) !== 0) ? " w-100 last" : ""}
-                                        ${collapsedIndex === ind ? " dropdown" : (typeof collapsedIndex === "number" && collapsedIndex < ind ? " fade-out" : "")}`}
+                                        ${collapsedIndex === ind ? " dropdown" : (typeof collapsedIndex === "number" && collapsedIndex < ind ? " fade-out" : "")}
+                                        ${item?.accessRequestId ? " access-case" : ""}`} // 2026-12-07 - access request case looks different
                             secondaryAction={
                                 <div className="d-row">
 
@@ -236,7 +237,11 @@ function Catalog({ label, api, fields, fullWidth, search, modal, download, dropd
                                 </div>
                             }
                         >
-                            <Avatar sx={{ marginRight: "15px" }}>{calculatedIndex}</Avatar>
+                            {/* start: 2026-12-07 - access request case: own icon and color */}
+                            {item?.accessRequestId
+                                ? <Avatar sx={{ marginRight: "15px", bgcolor: "#2e7d32" }}><VerifiedUser /></Avatar>
+                                : <Avatar sx={{ marginRight: "15px" }}>{calculatedIndex}</Avatar>}
+                            {/* end */}
                             <ListItemText className="li-div"
                                 primary={<span dangerouslySetInnerHTML={{ __html: item?.primary }} />}
                                 secondary={<span dangerouslySetInnerHTML={{ __html: item?.secondary }} />}
@@ -285,8 +290,16 @@ function Catalog({ label, api, fields, fullWidth, search, modal, download, dropd
                     <Download />
                 </IconButton>}
 
+                {/* start: 2026-12-07 - access request case: one button to the page that adds the approved permissions */}
+                {actions && !!model?.accessRequestId && <FormButtons
+                    label="Lägg upp godkända behörigheter"
+                    onSubmit={() => navigate(`access/${model.accessRequestId}`)}
+                    props={{ variant: "contained", color: "success" }}
+                    disabled={loading || pending} />}
+                {/* end */}
+
                 {/* Top desk case - approve button */}
-                {actions && <FormButtons
+                {actions && !model?.accessRequestId && <FormButtons
                     label={model?.hasActions ? "Godkänna" : "Svara"}
                     confirmable={model?.hasActions}
                     onSubmit={() => model?.hasActions 

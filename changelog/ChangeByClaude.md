@@ -1,5 +1,29 @@
 # UnlockUser
 
+## 2026-12-07 (15)
+Topdesk case list: a case created from an access request now looks different from other cases. It has a green left border, a green icon and the title "Behörighetsansökan – ärende nummer …". In the modal it has one button, "Lägg upp godkända behörigheter", that opens the new page `/topdesk/cases/access/:id`. The page shows the requester and only what the manager approved (groups, all employees and/or offices, schools). Its button (`POST api/access/grant/{id}`, DevelopTeam/ITGroup) adds only the approved permissions:
+1. the user is added to the AD security group (`Groups:Permission` in config) of each approved group, with the logged IT user's credentials (`PContexAccessCheck`);
+2. the approved scope is saved on the user in `catalogs/moderators`, with `Manager` set as in AD, so the next catalog rebuild keeps it;
+3. the Topdesk case is closed and removed from `catalogs/cases`;
+4. the requester gets an email.
+
+The request saves `GrantedDate`/`GrantedBy`, and a second grant is refused. Cases created before this change have no `AccessRequestId` and are shown as ordinary cases.
+
+- UnlockUser.Server/Controllers/AccessController.cs:24,33 — modified: `IConfiguration` injected
+- UnlockUser.Server/Controllers/AccessController.cs:382-566 — added: `GetGrant`, `PostGrant`, `SaveModeratorPermissions`
+- UnlockUser.Server/Controllers/AccessController.cs:623 — modified: `AccessRequestId` saved on the case
+- UnlockUser.Server/Controllers/AccessController.cs:685-686 — modified: `GrantedDate`, `GrantedBy` in `DecisionView`
+- UnlockUser.Server/Controllers/TopdeskController.cs:102,106-107 — modified: own title and `AccessRequestId` in the case list
+- UnlockUser.Server/IServices/ADService.cs:252-270 — added: `AddToSecurityGroup`
+- UnlockUser.Server/Interface/IADService.cs:26 — modified: `AddToSecurityGroup`
+- UnlockUser.Server/Models/AccessRequestModel.cs:48-51 — modified: `GrantedDate`, `GrantedBy`
+- UnlockUser.Server/Models/CaseCatalogModel.cs:11 — modified: `AccessRequestId`
+- UnlockUser.Server/ViewModels/CaseViewModel.cs:11 — modified: `AccessRequestId`
+- unlockuser.client/src/pages/auth/AccessGrant.jsx:1-123 — added: grant page
+- unlockuser.client/src/pages/auth/Catalog.jsx:10,211,240-244,293-300 — modified: access case style, icon and button
+- unlockuser.client/src/routes/AppRoutes.jsx:31,262-269 — modified: route `cases/access/:id`
+- unlockuser.client/src/assets/css/list-view.css:217-222 — modified: `.access-case` style
+
 ## 2026-12-07 (14)
 Removed the last test overrides in the access decision. The password is now validated against the real manager's account (`ManagerUsername` from the request), and the decision email goes to the real requester.
 

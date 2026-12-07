@@ -8,5 +8,6 @@ public class CaseViewModel
     public string? Hidden { get; set; }
     public bool? HasActions { get; set; }
     public int OlderThan { get; set; }
+    public string? AccessRequestId { get; set; } // 2026-12-07 - access request case, opens the grant page
     public List<CaseViewModel> Values { get; set; } = [];
 }

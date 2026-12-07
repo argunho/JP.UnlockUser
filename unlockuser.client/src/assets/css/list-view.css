@@ -215,3 +215,9 @@ li.modal-list-item {
     height: 55px !important;
     max-width: unset !important;
 }
+/* start: 2026-12-07 - access request case in the Topdesk case list */
+li.list-item.access-case {
+    border-left: 4px solid #2e7d32;
+    background-color: #f1f8f2;
+}
+/* end */
