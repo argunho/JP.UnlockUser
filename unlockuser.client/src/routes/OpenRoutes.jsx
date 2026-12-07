@@ -11,6 +11,9 @@ import ErrorView from "../pages/ErrorView";
 import FetchContextProvider from "../storage/FetchContext";
 import { loaderById } from "../services/LoadFunctions";
 
+// Routes
+import AccessDecisionRoutes from "./AccessDecisionRoutes"; // 2026-12-07
+
 const OpenRoutes = () => [
   {
     path: "/",
@@ -41,7 +44,8 @@ const OpenRoutes = () => [
         errorElement: <ErrorView />
       }
     ]
-  }
+  },
+  ...AccessDecisionRoutes // 2026-12-07
 ];
 
 export default OpenRoutes;

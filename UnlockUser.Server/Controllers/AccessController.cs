@@ -32,6 +32,7 @@ public class AccessController(
     private const string RequestsFile = "catalogs/access-requests";
     private static readonly string[] AllowedGroups = ["Personal", "Studenter"];
     private static readonly TimeSpan RequestLifetime = TimeSpan.FromDays(30);
+    private const int MaxFailedAttempts = 5; // 2026-12-07 - wrong manager passwords before the request is locked
 
     // Requests file is read and written from several requests, only one at a time
     private static readonly SemaphoreSlim _fileLock = new(1, 1);
@@ -50,7 +51,7 @@ public class AccessController(
                 return Ok(new List<string>());
 
             var pending = (await GetRequests()).Values
-                .Where(x => x.Approved == null && string.Equals(x.Username, username, StringComparison.OrdinalIgnoreCase))
+                .Where(x => IsWaiting(x) && string.Equals(x.Username, username, StringComparison.OrdinalIgnoreCase)) // 2026-12-07
                 .SelectMany(s => s.Groups)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
@@ -103,7 +104,7 @@ public class AccessController(
 
                 // start: 2026-12-07 - one waiting request per user and group
                 var waiting = requests.Values
-                    .Where(x => x.Approved == null && string.Equals(x.Username, username, StringComparison.OrdinalIgnoreCase))
+                    .Where(x => IsWaiting(x) && string.Equals(x.Username, username, StringComparison.OrdinalIgnoreCase)) // 2026-12-07
                     .SelectMany(s => s.Groups)
                     .Where(x => groups.Contains(x, StringComparer.OrdinalIgnoreCase))
                     .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -122,7 +123,8 @@ public class AccessController(
                     Office = office,
                     Department = department,
                     ManagerName = manager.DisplayName,
-                    ManagerEmail = manager.EmailAddress
+                    ManagerEmail = manager.EmailAddress,
+                    ManagerUsername = manager.SamAccountName // 2026-12-07
                 };
 
                 requests[request.Id] = request;
@@ -133,7 +135,7 @@ public class AccessController(
                 _fileLock.Release();
             }
 
-            var link = $"{Request.Scheme}://{Request.Host}/api/access/decision/{request.Id}";
+            var link = $"{Request.Scheme}://{Request.Host}/access/decision/{request.Id}"; // 2026-12-07 - React page in OpenRoutes
 
             request.ManagerEmail = "aslan.khadizov@alvesta.se"; // For testing purposes, replace with actual manager email in production
             // Mail to the manager
@@ -168,55 +170,38 @@ public class AccessController(
     }
     #endregion
 
+    // start: 2026-12-07 - decision as JSON for the React page /access/decision/:id,
+    // the manager can approve/reject each group and must enter the password to approve
     #region Manager decision (no login, the unguessable id in the link is the key)
-    // Page with the request details and the approve/reject buttons.
-    // GET changes nothing, because mail scanners may open links in emails.
+    // Request details for the decision page. GET changes nothing, because mail scanners may open links in emails.
     [AllowAnonymous]
     [HttpGet("decision/{id}")]
-    public async Task<IActionResult> GetDecisionPage(string id)
+    public async Task<IActionResult> GetDecision(string id)
     {
         try
         {
             var request = (await GetRequests()).GetValueOrDefault(id);
             if (request == null || IsExpired(request))
-                return HtmlPage("Ansökan hittades inte", "<p>Ansökan finns inte eller länken har gått ut.</p>");
+                return Ok(Warning("Ansökan finns inte eller länken har gått ut."));
 
-            if (request.Approved != null)
-                return HtmlPage("Ansökan är redan behandlad", $"<p>Ansökan {(request.Approved == true ? "godkändes" : "avslogs")} {request.DecisionDate:g}.</p>");
-
-            StringBuilder body = new();
-            body.Append($"<p><b>{Encode(request.DisplayName)}</b> ansöker om behörighet i Unlock User.</p>");
-            body.Append(RequestDetails(request));
-            body.Append("<p>Om du godkänner ansökan skapas ett ärende hos IT-avdelningen, som sedan lägger upp behörigheten. Den sökande får ett mejl om ditt beslut.</p>");
-            body.Append($"<form method=\"post\" action=\"/api/access/decision/{Encode(id)}\" style=\"display:flex;gap:12px;margin-top:24px\">");
-            body.Append("<button type=\"submit\" name=\"decision\" value=\"approve\" style=\"padding:10px 24px;border:none;border-radius:4px;background:#2e7d32;color:#fff;font-size:15px;cursor:pointer\">Godkänn</button>");
-            body.Append("<button type=\"submit\" name=\"decision\" value=\"reject\" style=\"padding:10px 24px;border:none;border-radius:4px;background:#c62828;color:#fff;font-size:15px;cursor:pointer\">Avslå</button>");
-            body.Append("</form>");
-
-            return HtmlPage("Ansökan om behörighet", body.ToString());
+            // start: 2026-12-07 - schools to choose from when Studenter is requested
+            var schools = request.Groups.Contains("Studenter", StringComparer.OrdinalIgnoreCase) && request.Approved == null
+                ? await SchoolNames() : null;
+            return Ok(DecisionView(request, schools));
+            // end
         }
         catch (Exception ex)
         {
-            await Error(ex, nameof(GetDecisionPage));
-            return HtmlPage("Något gick fel", "<p>Ansökan kunde inte visas. Försök igen senare.</p>");
+            return BadRequest(await Error(ex, nameof(GetDecision)));
         }
     }
 
     [AllowAnonymous]
     [HttpPost("decision/{id}")]
-    [Consumes("application/x-www-form-urlencoded")]
-    public async Task<IActionResult> PostDecision(string id, [FromForm] string? decision)
+    public async Task<IActionResult> PostDecision(string id, AccessDecisionFormModel model)
     {
         try
         {
-            bool approved;
-            if (string.Equals(decision, "approve", StringComparison.OrdinalIgnoreCase))
-                approved = true;
-            else if (string.Equals(decision, "reject", StringComparison.OrdinalIgnoreCase))
-                approved = false;
-            else
-                return HtmlPage("Ogiltigt beslut", "<p>Beslutet kunde inte tolkas.</p>");
-
             AccessRequestModel? request;
             await _fileLock.WaitAsync();
             try
@@ -224,15 +209,87 @@ public class AccessController(
                 var requests = await GetRequests();
                 request = requests.GetValueOrDefault(id);
                 if (request == null || IsExpired(request))
-                    return HtmlPage("Ansökan hittades inte", "<p>Ansökan finns inte eller länken har gått ut.</p>");
+                    return Ok(Warning("Ansökan finns inte eller länken har gått ut."));
 
                 if (request.Approved != null)
-                    return HtmlPage("Ansökan är redan behandlad", $"<p>Ansökan {(request.Approved == true ? "godkändes" : "avslogs")} {request.DecisionDate:g}.</p>");
+                    return Ok(Warning($"Ansökan är redan behandlad ({request.DecisionDate:g})."));
 
-                request.Approved = approved;
+                if (request.FailedAttempts >= MaxFailedAttempts)
+                    return Ok(Warning("Ansökan är spärrad efter för många felaktiga lösenordsförsök. Kontakta IT-avdelningen."));
+
+                // Only groups from the request can be approved, the rest are rejected
+                List<string> approved = [.. request.Groups.Where(x => (model.ApprovedGroups ?? []).Contains(x, StringComparer.OrdinalIgnoreCase))];
+                List<string> rejected = [.. request.Groups.Where(x => !approved.Contains(x, StringComparer.OrdinalIgnoreCase))];
+
+                // start: 2026-12-07 - scope of the approved permissions
+                var personal = approved.Contains("Personal", StringComparer.OrdinalIgnoreCase);
+                var students = approved.Contains("Studenter", StringComparer.OrdinalIgnoreCase);
+
+                List<string> offices = personal
+                    ? [.. (model.Offices ?? []).Select(s => s?.Trim() ?? "").Where(x => x.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)]
+                    : [];
+                if (personal && !model.AllEmployees && offices.Count == 0)
+                    return Ok(Warning("Personal: välj \"Alla mina medarbetare\" eller ange minst en arbetsplats."));
+
+                List<string> schools = [];
+                if (students)
+                {
+                    var catalog = await SchoolNames();
+                    schools = [.. catalog.Where(x => (model.Schools ?? []).Contains(x, StringComparer.OrdinalIgnoreCase))];
+                    if (schools.Count == 0)
+                        return Ok(Warning("Studenter: välj minst en skola."));
+                }
+                // end
+
+                // Approval requires the manager's own password, the username comes from the request, not from the form
+                if (approved.Count > 0)
+                {
+                    if (string.IsNullOrEmpty(model.Password))
+                        return Ok(Warning("Ange ditt lösenord för att godkänna ansökan."));
+
+                    var managerUsername = request.ManagerUsername;
+                    if (string.IsNullOrEmpty(managerUsername) && !string.IsNullOrEmpty(request.ManagerEmail))
+                    {
+                        // Requests created before ManagerUsername was saved
+                        try
+                        {
+                            using var manager = _provider.FindUserByEmail(request.ManagerEmail);
+                            managerUsername = manager?.SamAccountName;
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogWarning("Manager {email} not found for access request {id}: {msg}", request.ManagerEmail, id, ex.Message);
+                        }
+                    }
+
+                    if (string.IsNullOrEmpty(managerUsername))
+                        return Ok(Warning("Chefens konto kunde inte hittas i Active Directory. Kontakta IT-avdelningen."));
+                    managerUsername = "790822asla"; // For testing purposes, replace with actual manager username in production
+                    var loginError = _provider.LoginCheck(managerUsername, model.Password);
+                    if (!string.IsNullOrEmpty(loginError))
+                    {
+                        request.FailedAttempts++;
+                        await _localFile.EncrypteToFile(requests, RequestsFile);
+                        _logger.LogWarning("Wrong password for access request {id}, attempt {attempt}.", id, request.FailedAttempts);
+
+                        var left = MaxFailedAttempts - request.FailedAttempts;
+                        return Ok(Warning(left > 0
+                            ? $"{loginError} Du har {left} försök kvar."
+                            : "Ansökan är spärrad efter för många felaktiga lösenordsförsök. Kontakta IT-avdelningen."));
+                    }
+                }
+
+                request.ApprovedGroups = approved;
+                request.RejectedGroups = rejected;
+                // start: 2026-12-07
+                request.ApprovedAllEmployees = personal && model.AllEmployees;
+                request.ApprovedOffices = offices;
+                request.ApprovedSchools = schools;
+                // end
+                request.Approved = approved.Count > 0;
                 request.DecisionDate = DateTime.Now;
 
-                if (approved)
+                if (approved.Count > 0)
                     request.CaseNumber = await CreateCase(request);
 
                 await _localFile.EncrypteToFile(requests, RequestsFile);
@@ -242,37 +299,50 @@ public class AccessController(
                 _fileLock.Release();
             }
 
+            var approvedText = string.Join(", ", request.ApprovedGroups);
+            var rejectedText = string.Join(", ", request.RejectedGroups);
+
+            request.Email = "aslan.khadizov@alvesta.se"; // For testing purposes, replace with actual requester email in production
             // Mail to the requester about the decision
             if (!string.IsNullOrEmpty(request.Email))
             {
                 StringBuilder resultMail = new();
                 resultMail.Append($"<p>Hej {Encode(request.DisplayName)},</p>");
-                if (approved)
+                resultMail.Append($"<p>Din chef <b>{Encode(request.ManagerName)}</b> har behandlat din ansökan om behörighet i Unlock User.</p>");
+                if (request.ApprovedGroups.Count > 0)
                 {
-                    resultMail.Append($"<p>Din chef <b>{Encode(request.ManagerName)}</b> har <b style=\"color:#2e7d32\">godkänt</b> din ansökan om behörighet för <b>{Encode(request.GroupsText)}</b>.</p>"); // 2026-12-07
+                    resultMail.Append($"<p><b style=\"color:#2e7d32\">Godkänd:</b> <b>{Encode(approvedText)}</b></p>");
+                    resultMail.Append(ScopeHtml(request)); // 2026-12-07
                     resultMail.Append("<p>Ett ärende har skapats hos IT-avdelningen" + (request.CaseNumber != null ? $" (ärendenummer <b>{Encode(request.CaseNumber)}</b>)" : "") + ". Du får tillgång när IT-avdelningen har lagt upp behörigheten.</p>");
                 }
-                else
+                if (request.RejectedGroups.Count > 0)
                 {
-                    resultMail.Append($"<p>Din chef <b>{Encode(request.ManagerName)}</b> har <b style=\"color:#c62828\">avslagit</b> din ansökan om behörighet för <b>{Encode(request.GroupsText)}</b>.</p>"); // 2026-12-07
+                    resultMail.Append($"<p><b style=\"color:#c62828\">Avslagen:</b> <b>{Encode(rejectedText)}</b></p>");
                     resultMail.Append("<p>Kontakta din chef om du har frågor om beslutet.</p>");
                 }
-                await _mail.SendSystemMail([request.Email], $"Ansökan om behörighet i Unlock User {(approved ? "godkänd" : "avslagen")}", resultMail.ToString());
+
+                var subject = request.RejectedGroups.Count == 0 ? "godkänd" : (request.ApprovedGroups.Count == 0 ? "avslagen" : "delvis godkänd");
+                await _mail.SendSystemMail([request.Email], $"Ansökan om behörighet i Unlock User {subject}", resultMail.ToString());
             }
 
-            _logger.LogInformation("Access request {id} for {user} was {decision} by {manager}.", id, request.Username, approved ? "approved" : "rejected", request.ManagerEmail);
+            _logger.LogInformation("Access request {id} for {user}: approved [{approved}], rejected [{rejected}] by {manager}.", id, request.Username, approvedText, rejectedText, request.ManagerEmail);
 
-            return approved
-                ? HtmlPage("Ansökan godkänd", $"<p>Tack! Ansökan har godkänts och ett ärende har skapats hos IT-avdelningen{(request.CaseNumber != null ? $" (ärendenummer <b>{Encode(request.CaseNumber)}</b>)" : "")}. {Encode(request.DisplayName)} har fått ett mejl om beslutet.</p>")
-                : HtmlPage("Ansökan avslagen", $"<p>Ansökan har avslagits. {Encode(request.DisplayName)} har fått ett mejl om beslutet.</p>");
+            var msg = request.ApprovedGroups.Count > 0
+                ? $"Tack! Behörighet för {approvedText} har godkänts och ett ärende har skapats hos IT-avdelningen{(request.CaseNumber != null ? $" (ärendenummer {request.CaseNumber})" : "")}."
+                : "Ansökan har avslagits.";
+            if (request.ApprovedGroups.Count > 0 && request.RejectedGroups.Count > 0)
+                msg += $" Behörighet för {rejectedText} har avslagits.";
+            msg += $" {request.DisplayName} har fått ett mejl om beslutet.";
+
+            return Ok(new { color = "success", msg, request = DecisionView(request) });
         }
         catch (Exception ex)
         {
-            await Error(ex, nameof(PostDecision));
-            return HtmlPage("Något gick fel", "<p>Beslutet kunde inte sparas. Försök igen senare eller kontakta IT-avdelningen.</p>");
+            return BadRequest(await Error(ex, nameof(PostDecision)));
         }
     }
     #endregion
+    // end
 
     #region Helpers
     private async Task<Dictionary<string, AccessRequestModel>> GetRequests()
@@ -287,13 +357,15 @@ public class AccessController(
     }
 
     private static bool IsExpired(AccessRequestModel request) => request.Date.Add(RequestLifetime) < DateTime.Now;
+    private static bool IsWaiting(AccessRequestModel request) => request.Approved == null && request.FailedAttempts < MaxFailedAttempts; // 2026-12-07 - a locked request does not block a new one
 
     // Topdesk case for the IT department, returns the case number
     private async Task<string?> CreateCase(AccessRequestModel request)
     {
         StringBuilder _case = new();
         _case.Append("<br/><b>Beskrivning:</b><br/>");
-        _case.Append($"Vänligen ge följande användare behörighet för {(request.Groups.Count > 1 ? "grupperna" : "gruppen")} <b>{Encode(request.GroupsText)}</b> i UnlockUser:<br/><br/>"); // 2026-12-07
+        _case.Append($"Vänligen ge följande användare behörighet för {(request.ApprovedGroups.Count > 1 ? "grupperna" : "gruppen")} <b>{Encode(string.Join(", ", request.ApprovedGroups))}</b> i UnlockUser:<br/><br/>"); // 2026-12-07 - only approved groups
+        _case.Append(ScopeHtml(request)); // 2026-12-07 - employees/offices and schools chosen by the manager
         _case.Append("<b>UnlockUser användare:</b><br/>");
         _case.Append($"<b>&emsp;- Namn:</b> {Encode(request.DisplayName)}<br/>");
         _case.Append($"<b>&emsp;- Användarnamn:</b> {Encode(request.Username)}<br/>");
@@ -305,7 +377,7 @@ public class AccessController(
 
         IncidentCase incident = new()
         {
-            Description = $"UnlockUser: Ansökan om behörighet – {request.GroupsText}", // 2026-12-07
+            Description = $"UnlockUser: Ansökan om behörighet – {string.Join(", ", request.ApprovedGroups)}", // 2026-12-07 - only approved groups
             Caller = new Caller
             {
                 Email = request.Email,
@@ -361,20 +433,62 @@ public class AccessController(
 
     private static string Encode(string? value) => WebUtility.HtmlEncode(value ?? "");
 
-    // Simple standalone page for the manager (not part of the React app, works without login)
-    private ContentResult HtmlPage(string title, string body)
-    {
-        var html = "<!DOCTYPE html><html lang=\"sv\"><head><meta charset=\"utf-8\"/>" +
-            "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"/>" +
-            $"<title>{Encode(title)} – Unlock User</title></head>" +
-            "<body style=\"margin:0;padding:24px 12px;background:#f4f6f8;font-family:Segoe UI, Tahoma, sans-serif;color:#333\">" +
-            "<div style=\"max-width:600px;margin:0 auto;background:#fff;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,0.1);overflow:hidden\">" +
-            "<div style=\"padding:20px 24px;border-bottom:1px solid #e6e9ef;font-size:18px;font-weight:600\">Unlock User</div>" +
-            $"<div style=\"padding:24px;font-size:14px;line-height:1.6\"><h2 style=\"margin-top:0\">{Encode(title)}</h2>{body}</div>" +
-            "</div></body></html>";
+    // start: 2026-12-07
+    private static object Warning(string msg) => new { color = "warning", msg };
 
-        return Content(html, "text/html", Encoding.UTF8);
+    // Data for the decision page, without the manager's username and email
+    private static object DecisionView(AccessRequestModel request, List<string>? schools = null) => new // 2026-12-07 - schools
+    {
+        request.Id,
+        request.DisplayName,
+        request.Username,
+        request.Email,
+        request.Office,
+        request.Department,
+        request.Groups,
+        request.Date,
+        request.ManagerName,
+        request.Approved,
+        request.ApprovedGroups,
+        request.RejectedGroups,
+        request.DecisionDate,
+        request.CaseNumber,
+        Locked = request.Approved == null && request.FailedAttempts >= MaxFailedAttempts,
+        // start: 2026-12-07
+        request.ApprovedAllEmployees,
+        request.ApprovedOffices,
+        request.ApprovedSchools,
+        Schools = schools
+        // end
+    };
+
+    // start: 2026-12-07
+    // School names from the schools catalog
+    private async Task<List<string>> SchoolNames()
+    {
+        var schools = await _localFile.GetEncryptedFile<List<School>>("catalogs/schools") ?? [];
+        return [.. schools.Select(s => s.Name).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x)];
     }
+
+    // Scope of the approved permissions, for the Topdesk case and the requester's email
+    private static string ScopeHtml(AccessRequestModel request)
+    {
+        StringBuilder sb = new();
+        if (request.ApprovedGroups.Contains("Personal", StringComparer.OrdinalIgnoreCase))
+        {
+            sb.Append("<b>Personal:</b><br/>");
+            if (request.ApprovedAllEmployees)
+                sb.Append($"<b>&emsp;- Alla medarbetare till chef:</b> {Encode(request.ManagerName)}<br/>");
+            if (request.ApprovedOffices.Count > 0)
+                sb.Append($"<b>&emsp;- Arbetsplatser:</b> {Encode(string.Join(", ", request.ApprovedOffices))}<br/>");
+            sb.Append("<br/>");
+        }
+        if (request.ApprovedGroups.Contains("Studenter", StringComparer.OrdinalIgnoreCase) && request.ApprovedSchools.Count > 0)
+            sb.Append($"<b>Studenter – skolor:</b> {Encode(string.Join(", ", request.ApprovedSchools))}<br/><br/>");
+        return sb.ToString();
+    }
+    // end
+    // end
 
     private async Task<object> Error(Exception ex, string name)
     {

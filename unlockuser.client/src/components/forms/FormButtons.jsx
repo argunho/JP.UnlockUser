@@ -6,7 +6,7 @@ import { Button, CircularProgress } from "@mui/material";
 import { Close } from "@mui/icons-material";
 
 
-function FormButtons({ children, label, disabled, swap, confirmable, loading, onSubmit, onCancel }) {
+function FormButtons({ children, props, label, disabled, swap, confirmable, loading, onSubmit, onCancel }) {
 
     const [confirm, setConfirm] = useState(null);
 
@@ -79,7 +79,8 @@ function FormButtons({ children, label, disabled, swap, confirmable, loading, on
             props: {
                 ... {
                     variant: "outlined", className: "submit-btn", color: loading ? "primary" : "inherit",
-                    disabled: (disabled || loading), type: (!!confirmable || (!confirmable && onSubmit)) ? "button" : "submit"
+                    disabled: (disabled || loading), type: (!!confirmable || (!confirmable && onSubmit)) ? "button" : "submit",
+                    ...props
                 },
                 ...(!!confirmable ? { onClick: () => onSubmitHandle() } : ((!confirmable && onSubmit) ? { onClick: onSubmit } : null))
             }

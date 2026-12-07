@@ -2,8 +2,7 @@
 import { useState, use, useEffect } from 'react'; // 2026-12-07
 
 // Installed
-import { Button, Checkbox, FormGroup, FormControlLabel, FormControl, FormLabel, Paper, CircularProgress } from '@mui/material'; // 2026-12-07
-import { Send } from '@mui/icons-material';
+import { Checkbox, FormGroup, FormControlLabel, FormControl, FormLabel, Paper } from '@mui/material'; // 2026-12-07
 
 // Components
 import Message from '../../components/blocks/Message';
@@ -13,6 +12,10 @@ import { DecodedClaims } from "../../functions/DecodedToken";
 
 // Storage
 import { FetchContext } from '../../storage/FetchContext';
+
+// Css
+import "./../../assets/css/unauthorized.css";
+import FormButtons from '../../components/forms/FormButtons';
 
 // Groups the user can ask access for
 const groups = [
@@ -63,14 +66,9 @@ function RequestAccess() {
   }
   // end
 
-  async function onClose() {
-    handleResponse();
-    console.log(response)
-  }
-
   return (
     <div className="container d-column jc-start fade-in-slow">
-      <Paper variant="outlined" className="request-access-wrapper d-column jc-center ai-start" sx={{ padding: "30px 40px", maxWidth: "700px", margin: "40px auto", width: "100%" }}>
+      <Paper variant="outlined" className="d-column jc-center ai-start request-access-wrapper">
 
         {/* Welcome text */}
         <h1>Välkommen{claims?.displayName ? `, ${claims.displayName}` : ""}!</h1>
@@ -123,18 +121,17 @@ function RequestAccess() {
           {/* end */}
 
           {/* Response message */}
-          {response && <Message res={response} cancel={onClose} />}
+          {response && <Message res={response} cancel={() => handleResponse()} />}
 
-          <div className="d-row jc-end w-100" style={{ marginTop: "20px" }}>
-            <Button
-              type="submit"
-              variant="contained"
-              color="primary"
-              disabled={selected.length === 0 || pending || allPending} // 2026-12-07
-              endIcon={pending ? <CircularProgress size={18} color="inherit" /> : <Send />}>
-              Skicka ansökan
-            </Button>
-          </div>
+
+          {/* Form buttons */}
+          <FormButtons
+            label="Skicka ansökan"
+            disabled={selected.length === 0 || pending || allPending} // 2026-12-07
+            loading={pending}
+            props={{ variant: "contained", color: "primary" }}
+          />
+
         </form>
       </Paper>
     </div>

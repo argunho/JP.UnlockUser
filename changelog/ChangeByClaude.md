@@ -1,5 +1,33 @@
 # UnlockUser
 
+## 2026-12-07 (8)
+Access decision page: Personal and Studenter are unchecked at the start. If the manager checks Personal, two more fields appear: a checkbox "Godkänn för alla mina medarbetare" and a field where the manager types office names (several, Enter after each). At least one of them is required. If Studenter is checked, a multi-select shows all schools from `catalogs/schools`, and at least one is required. The chosen scope is saved on the request and sent as lists in the Topdesk case and in the requester's email. Schools are checked against the catalog on the server.
+
+- UnlockUser.Server/FormModels/AccessDecisionFormModel.cs:11-17 — modified: `AllEmployees`, `Offices`, `Schools`
+- UnlockUser.Server/Models/AccessRequestModel.cs:41-45 — modified: `ApprovedAllEmployees`, `ApprovedOffices`, `ApprovedSchools`
+- UnlockUser.Server/Controllers/AccessController.cs:187-191 — modified: GET returns the school list when Studenter is requested
+- UnlockUser.Server/Controllers/AccessController.cs:224-243,285-289 — modified: scope validation and saving
+- UnlockUser.Server/Controllers/AccessController.cs:315,368 — modified: scope in the requester's email and in the Topdesk case
+- UnlockUser.Server/Controllers/AccessController.cs:440-495 — modified/added: `DecisionView` with schools, `SchoolNames`, `ScopeHtml`
+- unlockuser.client/src/pages/open/AccessDecision.jsx:6,27-33,43-47,57-67,121-125,143-187,210 — modified: unchecked start, nested fields for Personal/Studenter, scope in the request and in the decided view
+
+## 2026-12-07 (7)
+The manager's decision page moved from server-rendered HTML to a React page, `/access/decision/:id`. The route is in OpenRoutes and also in AppRoutes and UnauthorizedAppRoutes, so the link works when the manager is already logged in. The manager can approve or reject each requested group separately; unchecked groups are rejected. Approving requires the manager's password, validated with `_provider.LoginCheck`. The username is taken from the request (`ManagerUsername`), not from the form. Rejecting everything needs no password. After 5 wrong passwords the request is locked, and a locked request no longer blocks a new one. The Topdesk case contains only the approved groups. The requester's email lists the approved and the rejected groups. `HtmlPage` was removed.
+
+- UnlockUser.Server/Controllers/AccessController.cs:35 — added: `MaxFailedAttempts`
+- UnlockUser.Server/Controllers/AccessController.cs:54,107,329 — modified/added: `IsWaiting` (locked requests are not waiting)
+- UnlockUser.Server/Controllers/AccessController.cs:127,138 — modified: `ManagerUsername` saved; email link → `/access/decision/{id}`
+- UnlockUser.Server/Controllers/AccessController.cs:173-314 — modified: `GetDecision` (JSON) and `PostDecision` (JSON body, per-group decision, password check, attempt counter)
+- UnlockUser.Server/Controllers/AccessController.cs:336,348 — modified: Topdesk case uses only the approved groups
+- UnlockUser.Server/Controllers/AccessController.cs:404-426 — added: `Warning`, `DecisionView`; deleted: `HtmlPage`
+- UnlockUser.Server/Models/AccessRequestModel.cs:26,35-39 — modified: `ManagerUsername`, `ApprovedGroups`, `RejectedGroups`, `FailedAttempts`
+- UnlockUser.Server/FormModels/AccessDecisionFormModel.cs:1-11 — added
+- unlockuser.client/src/pages/open/AccessDecision.jsx:1-170 — added: decision page
+- unlockuser.client/src/routes/AccessDecisionRoutes.jsx:1-37 — added: shared route `/access/decision/:id`
+- unlockuser.client/src/routes/OpenRoutes.jsx:15,48 — modified
+- unlockuser.client/src/routes/AppRoutes.jsx:40,292 — modified
+- unlockuser.client/src/routes/UnauthorizedAppRoutes.jsx:16,35 — modified
+
 ## 2026-12-07 (6)
 Access request: a group the user has already requested (still waiting for the manager's decision) can not be requested again. The new endpoint `GET api/access/pending` returns the user's waiting groups. On the RequestAccess page these checkboxes are checked, disabled and marked "(ansökan skickad, väntar på chefens beslut)". After a successful send, the sent groups are disabled at once. If all groups are waiting, the send button is disabled and an info text is shown.
 

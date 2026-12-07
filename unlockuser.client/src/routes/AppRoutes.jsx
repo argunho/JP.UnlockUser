@@ -37,6 +37,7 @@ import FetchContextProvider from '../storage/FetchContext';
 
 // ROutes
 import SessionRoutes from './SessionRoutes';
+import AccessDecisionRoutes from './AccessDecisionRoutes'; // 2026-12-07
 
 // Css
 import '../assets/css/form.css';
@@ -287,7 +288,8 @@ const AppRoutes = () => [
       }
     ]
   },
-  ...SessionRoutes
+  ...SessionRoutes,
+  ...AccessDecisionRoutes // 2026-12-07
 ];
 
 export default AppRoutes;

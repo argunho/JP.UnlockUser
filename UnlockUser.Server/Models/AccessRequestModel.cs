@@ -23,6 +23,7 @@ public class AccessRequestModel
     // Manager
     public string? ManagerName { get; set; }
     public string? ManagerEmail { get; set; }
+    public string? ManagerUsername { get; set; } // 2026-12-07 - SamAccountName, used to validate the manager's password
 
     public DateTime Date { get; set; } = DateTime.Now;
 
@@ -30,5 +31,17 @@ public class AccessRequestModel
     public bool? Approved { get; set; }
     public DateTime? DecisionDate { get; set; }
     public string? CaseNumber { get; set; }
+
+    // start: 2026-12-07 - decision per group and wrong password counter
+    public List<string> ApprovedGroups { get; set; } = [];
+    public List<string> RejectedGroups { get; set; } = [];
+    public int FailedAttempts { get; set; }
+    // end
+
+    // start: 2026-12-07 - scope chosen by the manager: Personal (all employees and/or offices), Studenter (schools)
+    public bool ApprovedAllEmployees { get; set; }
+    public List<string> ApprovedOffices { get; set; } = [];
+    public List<string> ApprovedSchools { get; set; } = [];
+    // end
 }
 // end

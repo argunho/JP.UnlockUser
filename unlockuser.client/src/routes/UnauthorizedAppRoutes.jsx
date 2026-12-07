@@ -13,6 +13,7 @@ import FetchContextProvider from "../storage/FetchContext";
 
 // Routes
 import SessionRoutes from "./SessionRoutes"; // 2026-12-07
+import AccessDecisionRoutes from "./AccessDecisionRoutes"; // 2026-12-07
 
 
 const UnauthorizedAppRoutes = () => [
@@ -30,7 +31,8 @@ const UnauthorizedAppRoutes = () => [
       },
     ]
   },
-  ...SessionRoutes
+  ...SessionRoutes,
+  ...AccessDecisionRoutes // 2026-12-07
 ];
 
 export default UnauthorizedAppRoutes;

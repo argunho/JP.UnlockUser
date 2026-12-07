@@ -58,7 +58,7 @@ button.modal-help-btn {
   max-height: 80vh;
 }
 
-.MuiPaper-root:not(.alert):not(.MuiPaper-elevation) {
+.MuiPaper-root:not(.alert):not(.MuiPaper-elevation):not(.request-access-wrapper) {
   padding: 20px 15px !important;
 }
 
