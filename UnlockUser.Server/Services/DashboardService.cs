@@ -223,6 +223,12 @@ public class DashboardService(
                 _lockService.Finish(username);
             }
         }
+        // start: Wait for an existing dashboard refresh instead of immediately continuing with stale/missing cache.
+        else
+        {
+            await waitTask;
+        }
+        // end: Wait for an existing dashboard refresh instead of immediately continuing with stale/missing cache - 2026-12-14
     }
 
     public async Task<List<UserViewModel>> GetStoredUsersGroup(string group, string? username = null)

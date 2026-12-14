@@ -3,8 +3,8 @@ import { useState, use } from 'react';
 
 // Installed
 import { useLoaderData, useParams } from 'react-router-dom';
-import { List, ListItem, ListItemIcon, Avatar, ListItemText, Box, Grid, Paper } from '@mui/material';
-import { Article } from '@mui/icons-material';
+import { List, ListItem, ListItemIcon, Avatar, ListItemText, Tooltip } from '@mui/material';
+import { Article, InfoOutlined } from '@mui/icons-material';
 
 // Components
 import TabPanel from '../../components/blocks/TabPanel';
@@ -16,7 +16,8 @@ import { FetchContext } from '../../storage/FetchContext';
 
 // Functions
 import { Initials } from './../../functions/Helpers';
-
+import { FormControlLabel } from '@mui/material';
+import { Checkbox } from '@mui/material';
 
 
 // IT page, opened from an access request case in the Topdesk case list.
@@ -89,50 +90,64 @@ function AccessGrant() {
             </section>
 
             <section className="d-column jc-start ai-start box-secondary w-100">
-                {/* Only what the manager approved */}
-                <h3>Behörigheter som chefen har godkänt</h3>
-                {approvedGroups.length === 0 && <p>Inga behörigheter är godkända.</p>}
+                <p className="box-label d-row jc-between w-100">
+                    {approvedGroups.length === 0 ? "Inga behörigheter är godkända." : "Lägg upp godkända behörigheter"}
+
+                    <Tooltip title="Användaren läggs till i säkerhetsgruppen för varje godkänd behörighet och får behörigheterna ovan i Unlock User.
+                                Ärendet i Topdesk stängs och användaren får ett mejl." classes={{
+                            tooltip: "tooltip-white"
+                        }} arrow>
+                        <InfoOutlined color="info" />
+                    </Tooltip>
+                </p>
 
                 {personal && <div className="w-100">
-                    <p><b>Personal</b></p>
+                    {request.approvedAllEmployees && <div className="w-100">
+                        <p className="div-label">Alla medarbetare till chef:</p>
+                        <FormControlLabel
+                            className='checkbox'
+                            control={<Checkbox
+                                value={request.managerName}
+                                name="manager"
+                            />}
+                            label={request.managerName} />
+                    </div>}
 
-                    <Paper sx={{ flexGrow: 1 }}>
-                        <Grid size={6}>
-                            <Box
-                                sx={{
-                                    p: 2,
-                                    borderRadius: 2,
-                                    bgcolor: 'background.default',
-                                    display: 'grid',
-                                    gridTemplateColumns: { md: '1fr 1fr' },
-                                    gap: 2,
-                                }}
-                            >
-                                {request.approvedOffices?.map((office) => (
-                                    <Paper key={office} elevation={office}>
-                                        {office}
-                                    </Paper>
-                                ))}
-                            </Box>
-                        </Grid>
-                    </Paper>
-
-                    {request.approvedAllEmployees && <p>Alla medarbetare till chef <b>{request.managerName}</b></p>}
-                    {request.approvedOffices?.length > 0 && <p>Arbetsplatser: <b>{request.approvedOffices.join(", ")}</b></p>}
-
+                    {request.approvedOffices?.length > 0 && <div className="w-100">
+                        <p className="div-label">Arbetsplatser:</p>
+                        {request.approvedOffices.map(item => (
+                            <FormControlLabel
+                                key={item}
+                                className='checkbox'
+                                control={<Checkbox
+                                    value={item}
+                                    name="offices"
+                                />}
+                                label={item} />
+                        ))}
+                    </div>}
                 </div>}
 
-                {students && <div className="w-100">
-                    <p><b>Studenter</b></p>
 
-                    {request.approvedSchools?.length > 0 && <p>Skolor: <b>{request.approvedSchools.join(", ")}</b></p>}
+
+                {(students && request.approvedSchools?.length > 0) && <div className="w-100">
+                    <p className="div-label">Studenter</p>
+                    {request.approvedSchools.map(item => (
+                        <FormControlLabel
+                            key={item}
+                            className='checkbox'
+                            control={<Checkbox
+                                value={item}
+                                name="schools"
+                            />}
+                            label={item} />
+                    ))}
                 </div>}
 
                 {request.rejectedGroups?.length > 0 && <p style={{ color: "#c62828" }}>Avslaget av chefen (läggs inte upp): <b>{request.rejectedGroups.join(", ")}</b></p>}
 
                 {!granted && approvedGroups.length > 0 && <p>
-                    Användaren läggs till i säkerhetsgruppen för varje godkänd behörighet och får behörigheterna ovan i Unlock User.
-                    Ärendet i Topdesk stängs och användaren får ett mejl.
+
                 </p>}
 
                 {granted && <Message res={{ color: "success", msg: `Behörigheterna har lagts upp ${formatDate(request.grantedDate)}${request.grantedBy ? ` av ${request.grantedBy}` : ""}.` }} close={false} />}

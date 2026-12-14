@@ -32,23 +32,27 @@ public class UserController(IADService provider, IConfiguration config, ILocalFi
     {
         try
         {
-            _ = group.ToLower();
+            // start: Replace repeated controller recursion with one cache refresh and lookup.
+            var cacheKey = group.ToLower();
+
+            UserViewModel? FindUser(List<UserViewModel>? users) =>
+                users?.FirstOrDefault(x => x.Username == key)
+                ?? users?.FirstOrDefault(x => x.Email == key);
 
             UserViewModel? user = null;
 
-            if (_cache.TryGetValue($"{group}", out List<UserViewModel>? cached)
+            if (_cache.TryGetValue(cacheKey, out List<UserViewModel>? cached)
                 && _credentials.GetClaimValue<bool>("openAccess", "bool"))
             {
-                user = cached?.FirstOrDefault(x => x.Username == key)
-                          ?? cached?.FirstOrDefault(x => x.Email == key);
-
-                user.IsLocked = _provider.UserIsLocked(user.Username);
-                return Ok(user);
+                user = FindUser(cached);
             }
-            else if (_cache.TryGetValue($"{group}:{_credentials.GetClaim("username")}", out cached))
+            else if (_cache.TryGetValue($"{cacheKey}:{_credentials.GetClaim("username")}", out cached))
             {
-                user = cached?.FirstOrDefault(x => x.Username == key)
-                                ?? cached?.FirstOrDefault(x => x.Email == key);
+                user = FindUser(cached);
+            }
+
+            if (user != null)
+            {
                 user.IsLocked = _provider.UserIsLocked(user.Username);
                 return Ok(user);
             }
@@ -56,7 +60,22 @@ public class UserController(IADService provider, IConfiguration config, ILocalFi
             await _dashboard.RemoveStoredByUsername();
             await _dashboard.StoreUsersByGroup();
 
-            return await GetUserForPasswordManage(group, key);
+            if (_cache.TryGetValue(cacheKey, out cached)
+                && _credentials.GetClaimValue<bool>("openAccess", "bool"))
+            {
+                user = FindUser(cached);
+            }
+            else if (_cache.TryGetValue($"{cacheKey}:{_credentials.GetClaim("username")}", out cached))
+            {
+                user = FindUser(cached);
+            }
+
+            if (user == null)
+                return NotFound();
+
+            user.IsLocked = _provider.UserIsLocked(user.Username);
+            return Ok(user);
+            // end: Replace repeated controller recursion with one cache refresh and lookup - 2026-12-14
         }
         catch (Exception ex)
         {

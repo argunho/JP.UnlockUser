@@ -153,6 +153,22 @@ section.box-primary {
   box-shadow: var(--box-shadow);
 }
 
+.box-label {
+  font-family: var(--font-primary);
+  font-size: 20px;
+  text-transform: uppercase;
+  margin-top: 0 !important;
+  font-weight: 800;
+  padding-bottom: 20px;
+  border-bottom: 2px solid var(--color-gray);
+}
+
+.div-label {
+  font-size: 18px;
+  text-transform: uppercase;
+  color: var(--color-info);
+}
+
 div.view {
   padding: 10px 30px;
   margin-top: 0px !important;
