@@ -3,4 +3,5 @@
 public interface IHelp
 {
     bool CheckLocalHost();
+    bool CheckUsername(string username);
 }

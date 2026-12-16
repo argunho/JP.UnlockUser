@@ -8,11 +8,12 @@ using UserModel = UnlockUser.Server.Models.User;
 
 namespace UnlockUser.Server.IServices;
 
-public class GoogleService(ILocalFileService localFileService, IMemoryCache cache, IRefreshLockService lockService, IADService adService, ILogger<GoogleService> logger) : IGoogleService
+public class GoogleService(ILocalFileService localFileService, IMemoryCache cache, IRefreshLockService lockService, IADService adService, IHelp help, ILogger<GoogleService> logger) : IGoogleService
 {
     private readonly ILocalFileService _localFileService = localFileService;
     private readonly IMemoryCache _cache = cache;
     private readonly IRefreshLockService _lockService = lockService;
+    private readonly IHelp _help = help;
     private readonly IADService _adService = adService;
     private readonly ILogger<GoogleService> _logger = logger;
 
@@ -68,7 +69,7 @@ public class GoogleService(ILocalFileService localFileService, IMemoryCache cach
                     {
                         var organization = user?.Organizations != null ? user.Organizations?.FirstOrDefault() : null;
                         var username = organization != null ? user!.ExternalIds?.FirstOrDefault()?.Value : null;
-                        if (string.IsNullOrEmpty(username))
+                        if (string.IsNullOrEmpty(username) || !_help.CheckUsername(username))
                         {
                             var adUser = _adService.FindUserByEmail(user.PrimaryEmail);
                             username = adUser?.SamAccountName;
@@ -76,7 +77,7 @@ public class GoogleService(ILocalFileService localFileService, IMemoryCache cach
                         return username!;
                     }
 
-                    //var resUsers = res.UsersValue?.Where(x => x.Organizations.Any() == true
+                    
                     var resUsers = res.UsersValue?.Where(x =>
                            ((x.Organizations != null && x.Organizations.Any(o => o.Primary == true 
                                 && (o.Title != null && o.Title.Equals("Student", StringComparison.OrdinalIgnoreCase))))
@@ -90,7 +91,7 @@ public class GoogleService(ILocalFileService localFileService, IMemoryCache cach
 
                             return new UserModel
                             {
-                                DisplayName = s!.Name.FullName,
+                                DisplayName = s.Name!.FullName,
                                 Username = SetUsername(s),
                                 Email = s.PrimaryEmail,
                                 Department = department,
