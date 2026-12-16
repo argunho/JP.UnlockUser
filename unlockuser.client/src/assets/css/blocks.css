@@ -164,9 +164,11 @@ section.box-primary {
 }
 
 .div-label {
-  font-size: 18px;
+  font-size: 16px;
   text-transform: uppercase;
-  color: var(--color-info);
+  color: var(--color-active);
+  margin-bottom: 5px !important;
+  letter-spacing: 1px;
 }
 
 div.view {

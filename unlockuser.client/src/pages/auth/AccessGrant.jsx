@@ -1,9 +1,9 @@
 // start: 2026-12-07
-import { useState, use } from 'react';
+import { useState, use, useActionState } from 'react';
 
 // Installed
 import { useLoaderData, useParams } from 'react-router-dom';
-import { List, ListItem, ListItemIcon, Avatar, ListItemText, Tooltip } from '@mui/material';
+import { List, ListItem, ListItemIcon, Avatar, ListItemText, Tooltip, FormControlLabel, Checkbox } from '@mui/material';
 import { Article, InfoOutlined } from '@mui/icons-material';
 
 // Components
@@ -16,8 +16,6 @@ import { FetchContext } from '../../storage/FetchContext';
 
 // Functions
 import { Initials } from './../../functions/Helpers';
-import { FormControlLabel } from '@mui/material';
-import { Checkbox } from '@mui/material';
 
 
 // IT page, opened from an access request case in the Topdesk case list.
@@ -26,7 +24,7 @@ function AccessGrant() {
 
     const { id } = useParams();
     const loaded = useLoaderData();
-    const { fetchData, pending, response, handleResponse } = use(FetchContext);
+    const { fetchData, pending: loading, response, handleResponse } = use(FetchContext);
 
     const [request, setRequest] = useState(loaded);
 
@@ -38,10 +36,6 @@ function AccessGrant() {
 
     const formatDate = (date) => date ? new Date(date).toLocaleString("sv-SE", { dateStyle: "short", timeStyle: "short" }) : "";
 
-    async function onGrant() {
-        const success = await fetchData({ api: `access/grant/${id}`, method: "post", action: "success" });
-        if (success) setRequest(prev => ({ ...prev, grantedDate: new Date().toISOString() }));
-    }
 
     const details = [
         { label: "Användarnamn", value: request?.username },
@@ -55,6 +49,28 @@ function AccessGrant() {
     if (notFound)
         return <Message res={request?.msg ? request : { color: "warning", msg: "Ansökan finns inte eller har gått ut." }} close={false} />;
 
+    async function onSubmit(previous, fd) {
+
+        let data = {
+            manager: fd.get("manager"),
+            offices: fd.getAll("offices"),
+            schools: fd.getAll("schools")
+        };
+console.log(data)
+
+if(data !== null) return;
+        const success = await fetchData({ api: `access/grant/${id}`, method: "post", action: "success" });
+        if (success) setRequest(prev => ({ ...prev, grantedDate: new Date().toISOString() }));
+        // const success = await fetchData({ api: api, method: "post", data: data, action: "success" });
+        // if (success) {
+        //     revalidator.revalidate();
+        //     onClose?.();
+        // }
+    }
+
+    const [formState, formAction, pending] = useActionState(onSubmit, { errors: null });
+
+console.log(request)
     return <>
         <TabPanel primary="Lägg upp godkända behörigheter" secondary={request?.caseNumber ? `Ärende nummer: ${request.caseNumber}` : null} />
 
@@ -63,6 +79,7 @@ function AccessGrant() {
 
         <div className="d-row ai-stretch w-100 view-wrapper box-case">
 
+            {/* Left section */}
             <section className="d-column jc-start ai-start w-100 box-primary">
                 <div className="box-card-header d-row jc-start ai-center w-100">
                     <Avatar className="box-avatar" color="primary">
@@ -89,7 +106,8 @@ function AccessGrant() {
                 </List>
             </section>
 
-            <section className="d-column jc-start ai-start box-secondary w-100">
+            {/* Right section */}
+            <section className="d-column jc-start ai-start box-secondary no-margin w-100">
                 <p className="box-label d-row jc-between w-100">
                     {approvedGroups.length === 0 ? "Inga behörigheter är godkända." : "Lägg upp godkända behörigheter"}
 
@@ -101,67 +119,69 @@ function AccessGrant() {
                     </Tooltip>
                 </p>
 
-                {personal && <div className="w-100">
-                    {request.approvedAllEmployees && <div className="w-100">
-                        <p className="div-label">Alla medarbetare till chef:</p>
-                        <FormControlLabel
-                            className='checkbox'
-                            control={<Checkbox
-                                value={request.managerName}
-                                name="manager"
-                            />}
-                            label={request.managerName} />
-                    </div>}
+                <form className='w-100' action={formAction}>
+                    {personal && <>
+                        {request.approvedAllEmployees && <div className="w-100">
+                            <p className="div-label">Alla medarbetare till chef</p>
+                            <FormControlLabel
+                                className='checkbox'
+                                control={<Checkbox
+                                    value={request.managerName}
+                                    name="manager"
+                                />}
+                                checked
+                                label={request.managerName} />
+                        </div>}
 
-                    {request.approvedOffices?.length > 0 && <div className="w-100">
-                        <p className="div-label">Arbetsplatser:</p>
-                        {request.approvedOffices.map(item => (
+                        {request.approvedOffices?.length > 0 && <div className="w-100">
+                            <p className="div-label">Arbetsplatser</p>
+                            {request.approvedOffices.map(item => (
+                                <FormControlLabel
+                                    key={item}
+                                    className='checkbox'
+                                    control={<Checkbox
+                                        value={item}
+                                        name="offices"
+                                        checked
+                                    />}
+                                    label={item} />
+                            ))}
+                        </div>}
+                    </>}
+
+
+
+                    {(students && request.approvedSchools?.length > 0) && <div className="w-100">
+                        <p className="div-label">Studenter</p>
+                        {request.approvedSchools.map(item => (
                             <FormControlLabel
                                 key={item}
                                 className='checkbox'
                                 control={<Checkbox
                                     value={item}
-                                    name="offices"
+                                    name="schools"
+                                    checked
                                 />}
                                 label={item} />
                         ))}
                     </div>}
-                </div>}
+
+                    {request.rejectedGroups?.length > 0 && <p style={{ color: "#c62828" }}>Avslaget av chefen (läggs inte upp): <b>{request.rejectedGroups.join(", ")}</b></p>}
+
+                    {!granted && approvedGroups.length > 0 && <p></p>}
+
+                    {granted && <Message res={{ color: "success", msg: `Behörigheterna har lagts upp ${formatDate(request.grantedDate)}${request.grantedBy ? ` av ${request.grantedBy}` : ""}.` }} close={false} />}
 
 
 
-                {(students && request.approvedSchools?.length > 0) && <div className="w-100">
-                    <p className="div-label">Studenter</p>
-                    {request.approvedSchools.map(item => (
-                        <FormControlLabel
-                            key={item}
-                            className='checkbox'
-                            control={<Checkbox
-                                value={item}
-                                name="schools"
-                            />}
-                            label={item} />
-                    ))}
-                </div>}
-
-                {request.rejectedGroups?.length > 0 && <p style={{ color: "#c62828" }}>Avslaget av chefen (läggs inte upp): <b>{request.rejectedGroups.join(", ")}</b></p>}
-
-                {!granted && approvedGroups.length > 0 && <p>
-
-                </p>}
-
-                {granted && <Message res={{ color: "success", msg: `Behörigheterna har lagts upp ${formatDate(request.grantedDate)}${request.grantedBy ? ` av ${request.grantedBy}` : ""}.` }} close={false} />}
-
-
-
-                {!granted && approvedGroups.length > 0 &&
-                    <FormButtons
-                        label="Lägg upp godkända behörigheter"
-                        confirmable={true}
-                        onSubmit={onGrant}
-                        loading={pending}
-                        disabled={pending}
-                        props={{ variant: "contained", color: "warning" }} />}
+                    {!granted && approvedGroups.length > 0 &&
+                        <FormButtons
+                            label="Lägg upp godkända behörigheter"
+                            confirmable={true}
+                            loading={loading}
+                            disabled={loading}
+                            props={{ variant: "contained", color: "warning" }} />}
+                </form>
             </section>
         </div>
     </>

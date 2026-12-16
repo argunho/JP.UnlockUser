@@ -41,9 +41,9 @@ public class AccessController(
 
     // Requests file is read and written from several requests, only one at a time
     private static readonly SemaphoreSlim _fileLock = new(1, 1);
-
+  
+    #region GET 
     // start: 2026-12-07
-    #region GET
     // Groups the logged user has already requested and that still wait for the manager's decision
     [HttpGet("pending")]
     public async Task<IActionResult> GetPendingGroups()
@@ -88,9 +88,28 @@ public class AccessController(
             return BadRequest(await Error(ex, nameof(GetOpenCase)));
         }
     }
-    // end
+
+    // start: 2026-12-07
+    // Request data for the grant page (opened from the access request case in the Topdesk case list)
+    [HttpGet("grant/{id}")]
+    [Authorize(Roles = "DevelopTeam,ITGroup")]
+    public async Task<IActionResult> GetGrant(string id)
+    {
+        try
+        {
+            var request = (await GetRequests()).GetValueOrDefault(id);
+            if (request == null)
+                return Ok(Warning("Ansökan finns inte eller har gått ut."));
+
+            return Ok(DecisionView(request));
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(await Error(ex, nameof(GetGrant)));
+        }
+    }
     #endregion
-    // end
+
 
     #region POST
     // Send an access request to the logged user's manager
@@ -198,6 +217,110 @@ public class AccessController(
         catch (Exception ex)
         {
             return BadRequest(await Error(ex, nameof(PostAccessRequest)));
+        }
+    }
+    
+    // start: 2026-12-07
+    // Adds only what the manager approved: the user to the AD security group of each approved group,
+    // and the approved scope (all the manager's employees, offices, schools) to the moderators catalog.
+    // Then the Topdesk case is closed and the requester gets an email.
+    [HttpPost("grant/{id}")]
+    [Authorize(Roles = "DevelopTeam,ITGroup")]
+    public async Task<IActionResult> PostGrant(string id)
+    {
+        try
+        {
+            AccessRequestModel? request;
+            await _fileLock.WaitAsync();
+            try
+            {
+                var requests = await GetRequests();
+                request = requests.GetValueOrDefault(id);
+                if (request == null)
+                    return Ok(Warning("Ansökan finns inte eller har gått ut."));
+                if (request.Approved != true || request.ApprovedGroups.Count == 0)
+                    return Ok(Warning("Ansökan är inte godkänd av chefen."));
+                if (request.GrantedDate != null)
+                    return Ok(Warning($"Behörigheterna har redan lagts upp {request.GrantedDate:g} av {request.GrantedBy}."));
+
+                // 1. AD security groups, only for the approved groups
+                var groupsConfig = _config.GetSection("Groups").Get<List<GroupModel>>() ?? [];
+                foreach (var group in request.ApprovedGroups)
+                {
+                    var securityGroup = groupsConfig.FirstOrDefault(x => string.Equals(x.Name, group, StringComparison.OrdinalIgnoreCase))?.Permission;
+                    if (string.IsNullOrEmpty(securityGroup))
+                        return Ok(Warning($"Säkerhetsgrupp för {group} saknas i konfigurationen."));
+
+                    try
+                    {
+                        _provider.AddToSecurityGroup(request.Username!, securityGroup);
+                    }
+                    catch (UnauthorizedAccessException)
+                    {
+                        return Ok(Warning("Din inloggning har gått ut. Logga in igen och försök på nytt."));
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError("Access grant {id}: user {user} could not be added to {group}: {msg}", id, request.Username, securityGroup, ex.Message);
+                        return Ok(Warning($"{request.Username} kunde inte läggas till i säkerhetsgruppen {securityGroup}: {ex.Message}"));
+                    }
+                }
+
+                // 2. Approved scope in the moderators catalog
+                await SaveModeratorPermissions(request);
+
+                request.GrantedDate = DateTime.Now;
+                request.GrantedBy = _credentials.GetClaim("displayName") ?? _credentials.GetClaim("username");
+                await _localFile.EncrypteToFile(requests, RequestsFile);
+            }
+            finally
+            {
+                _fileLock.Release();
+            }
+
+            // 3. Close the Topdesk case and remove it from the case list
+            if (!string.IsNullOrEmpty(request.CaseNumber))
+            {
+                try
+                {
+                    var incident = new { processingStatus = new { Id = "da371597-382a-4e29-979e-26b7f75e41dd" } };
+                    await _topdesk.SendData(incident, $"incidents/number/{request.CaseNumber}", "Put");
+
+                    var cases = await _localFile.GetEncryptedFile<Dictionary<string, CaseCatalogModel>>("catalogs/cases") ?? [];
+                    if (cases.Remove(request.CaseNumber))
+                        await _localFile.EncrypteToFile(cases, "catalogs/cases");
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning("Access grant {id}: Topdesk case {case} could not be closed: {msg}", id, request.CaseNumber, ex.Message);
+                }
+            }
+
+            // 4. Mail to the requester
+            if (!string.IsNullOrEmpty(request.Email))
+            {
+                StringBuilder grantMail = new();
+                grantMail.Append($"<p>Hej {Encode(request.DisplayName)},</p>");
+                grantMail.Append($"<p>IT-avdelningen har lagt upp din behörighet i Unlock User för <b>{Encode(string.Join(", ", request.ApprovedGroups))}</b>.</p>");
+                grantMail.Append(ScopeHtml(request));
+                grantMail.Append("<p>Logga ut och logga in igen i Unlock User för att behörigheten ska börja gälla.</p>");
+                await _mail.SendSystemMail([request.Email], "Din behörighet i Unlock User har lagts upp", grantMail.ToString());
+            }
+
+            _logger.LogInformation("Access request {id}: permissions [{groups}] granted to {user} by {admin}.", id, string.Join(", ", request.ApprovedGroups), request.Username, request.GrantedBy);
+
+            return Ok(new
+            {
+                color = "success",
+                msg = $"Behörigheterna för {string.Join(", ", request.ApprovedGroups)} har lagts upp för {request.DisplayName}"
+                    + (request.CaseNumber != null ? $" och ärende {request.CaseNumber} har stängts." : ".")
+                    + " Användaren har fått ett mejl.",
+                request = DecisionView(request)
+            });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(await Error(ex, nameof(PostGrant)));
         }
     }
     #endregion
@@ -378,192 +501,7 @@ public class AccessController(
         }
     }
     #endregion
-    // end
 
-    // start: 2026-12-07
-    #region IT: add the permissions the manager approved
-    // Request data for the grant page (opened from the access request case in the Topdesk case list)
-    [HttpGet("grant/{id}")]
-    [Authorize(Roles = "DevelopTeam,ITGroup")]
-    public async Task<IActionResult> GetGrant(string id)
-    {
-        try
-        {
-            var request = (await GetRequests()).GetValueOrDefault(id);
-            if (request == null)
-                return Ok(Warning("Ansökan finns inte eller har gått ut."));
-
-            return Ok(DecisionView(request));
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(await Error(ex, nameof(GetGrant)));
-        }
-    }
-
-    // Adds only what the manager approved: the user to the AD security group of each approved group,
-    // and the approved scope (all the manager's employees, offices, schools) to the moderators catalog.
-    // Then the Topdesk case is closed and the requester gets an email.
-    [HttpPost("grant/{id}")]
-    [Authorize(Roles = "DevelopTeam,ITGroup")]
-    public async Task<IActionResult> PostGrant(string id)
-    {
-        try
-        {
-            AccessRequestModel? request;
-            await _fileLock.WaitAsync();
-            try
-            {
-                var requests = await GetRequests();
-                request = requests.GetValueOrDefault(id);
-                if (request == null)
-                    return Ok(Warning("Ansökan finns inte eller har gått ut."));
-                if (request.Approved != true || request.ApprovedGroups.Count == 0)
-                    return Ok(Warning("Ansökan är inte godkänd av chefen."));
-                if (request.GrantedDate != null)
-                    return Ok(Warning($"Behörigheterna har redan lagts upp {request.GrantedDate:g} av {request.GrantedBy}."));
-
-                // 1. AD security groups, only for the approved groups
-                var groupsConfig = _config.GetSection("Groups").Get<List<GroupModel>>() ?? [];
-                foreach (var group in request.ApprovedGroups)
-                {
-                    var securityGroup = groupsConfig.FirstOrDefault(x => string.Equals(x.Name, group, StringComparison.OrdinalIgnoreCase))?.Permission;
-                    if (string.IsNullOrEmpty(securityGroup))
-                        return Ok(Warning($"Säkerhetsgrupp för {group} saknas i konfigurationen."));
-
-                    try
-                    {
-                        _provider.AddToSecurityGroup(request.Username!, securityGroup);
-                    }
-                    catch (UnauthorizedAccessException)
-                    {
-                        return Ok(Warning("Din inloggning har gått ut. Logga in igen och försök på nytt."));
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError("Access grant {id}: user {user} could not be added to {group}: {msg}", id, request.Username, securityGroup, ex.Message);
-                        return Ok(Warning($"{request.Username} kunde inte läggas till i säkerhetsgruppen {securityGroup}: {ex.Message}"));
-                    }
-                }
-
-                // 2. Approved scope in the moderators catalog
-                await SaveModeratorPermissions(request);
-
-                request.GrantedDate = DateTime.Now;
-                request.GrantedBy = _credentials.GetClaim("displayName") ?? _credentials.GetClaim("username");
-                await _localFile.EncrypteToFile(requests, RequestsFile);
-            }
-            finally
-            {
-                _fileLock.Release();
-            }
-
-            // 3. Close the Topdesk case and remove it from the case list
-            if (!string.IsNullOrEmpty(request.CaseNumber))
-            {
-                try
-                {
-                    var incident = new { processingStatus = new { Id = "da371597-382a-4e29-979e-26b7f75e41dd" } };
-                    await _topdesk.SendData(incident, $"incidents/number/{request.CaseNumber}", "Put");
-
-                    var cases = await _localFile.GetEncryptedFile<Dictionary<string, CaseCatalogModel>>("catalogs/cases") ?? [];
-                    if (cases.Remove(request.CaseNumber))
-                        await _localFile.EncrypteToFile(cases, "catalogs/cases");
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning("Access grant {id}: Topdesk case {case} could not be closed: {msg}", id, request.CaseNumber, ex.Message);
-                }
-            }
-
-            // 4. Mail to the requester
-            if (!string.IsNullOrEmpty(request.Email))
-            {
-                StringBuilder grantMail = new();
-                grantMail.Append($"<p>Hej {Encode(request.DisplayName)},</p>");
-                grantMail.Append($"<p>IT-avdelningen har lagt upp din behörighet i Unlock User för <b>{Encode(string.Join(", ", request.ApprovedGroups))}</b>.</p>");
-                grantMail.Append(ScopeHtml(request));
-                grantMail.Append("<p>Logga ut och logga in igen i Unlock User för att behörigheten ska börja gälla.</p>");
-                await _mail.SendSystemMail([request.Email], "Din behörighet i Unlock User har lagts upp", grantMail.ToString());
-            }
-
-            _logger.LogInformation("Access request {id}: permissions [{groups}] granted to {user} by {admin}.", id, string.Join(", ", request.ApprovedGroups), request.Username, request.GrantedBy);
-
-            return Ok(new
-            {
-                color = "success",
-                msg = $"Behörigheterna för {string.Join(", ", request.ApprovedGroups)} har lagts upp för {request.DisplayName}"
-                    + (request.CaseNumber != null ? $" och ärende {request.CaseNumber} har stängts." : ".")
-                    + " Användaren har fått ett mejl.",
-                request = DecisionView(request)
-            });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(await Error(ex, nameof(PostGrant)));
-        }
-    }
-
-    // Adds the approved groups and scope to the user's entry in catalogs/moderators.
-    // Manager is saved as in AD, so the next rebuild of the catalog keeps these permissions.
-    private async Task SaveModeratorPermissions(AccessRequestModel request)
-    {
-        var moderators = await _localFile.GetEncryptedFile<List<User>>("catalogs/moderators") ?? [];
-        var moderator = moderators.FirstOrDefault(x => string.Equals(x.Username, request.Username, StringComparison.OrdinalIgnoreCase));
-
-        if (moderator == null)
-        {
-            using var directoryUser = _provider.FindUser(request.Username)
-                ?? throw new Exception($"Användaren {request.Username} hittades inte i Active Directory.");
-
-            moderator = new User
-            {
-                Username = directoryUser.SamAccountName,
-                DisplayName = directoryUser.DisplayName,
-                Email = directoryUser.EmailAddress,
-                Office = directoryUser.Office,
-                Title = directoryUser.Title,
-                ElectedRepresentative = directoryUser.ElectedRepresentative,
-                Department = directoryUser.Department,
-                Division = directoryUser.Division,
-                Manager = directoryUser.Manager
-            };
-            moderator.Managers = _provider.GetUserManagers(moderator);
-            moderators.Add(moderator);
-        }
-
-        var permissions = moderator.Permissions ??= new PermissionsModel();
-        static List<string> Merge(List<string>? current, IEnumerable<string> added)
-            => [.. (current ?? []).Concat(added).Where(x => !string.IsNullOrWhiteSpace(x))
-                .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase)];
-
-        permissions.Groups = Merge(permissions.Groups, request.ApprovedGroups);
-
-        if (request.ApprovedGroups.Contains("Personal", StringComparer.OrdinalIgnoreCase))
-        {
-            // "All my employees": the approving manager, in the same format as the catalog rebuild (CN of the manager)
-            if (request.ApprovedAllEmployees)
-            {
-                var managerName = moderator.Manager?.StartsWith("CN=", StringComparison.OrdinalIgnoreCase) == true && moderator.Manager.Contains(',')
-                    ? moderator.Manager[3..moderator.Manager.IndexOf(',')].Trim()
-                    : request.ManagerName;
-                if (!string.IsNullOrEmpty(managerName))
-                    permissions.Managers = Merge(permissions.Managers, [managerName]);
-            }
-            permissions.Offices = Merge(permissions.Offices, request.ApprovedOffices);
-        }
-
-        if (request.ApprovedGroups.Contains("Studenter", StringComparer.OrdinalIgnoreCase))
-            permissions.Schools = Merge(permissions.Schools, request.ApprovedSchools);
-
-        await _localFile.EncrypteToFile(moderators.OrderBy(o => o.DisplayName).ToList(), "catalogs/moderators");
-
-        // Cached group lists of the user are built from the permissions
-        _cache.Remove($"personal:{request.Username?.ToLower()}");
-        _cache.Remove($"studenter:{request.Username?.ToLower()}");
-    }
-    #endregion
-    // end
 
     #region Helpers
     private async Task<Dictionary<string, AccessRequestModel>> GetRequests()
@@ -797,12 +735,70 @@ public class AccessController(
         return sb.ToString();
     }
     // end
-    // end
 
     private async Task<object> Error(Exception ex, string name)
     {
         _logger.LogError("Something went wrong. Error: => {0}. Function: {1}", ex.Message, name);
         return await _help.Error(ex);
+    }
+
+    // Adds the approved groups and scope to the user's entry in catalogs/moderators.
+    // Manager is saved as in AD, so the next rebuild of the catalog keeps these permissions.
+    private async Task SaveModeratorPermissions(AccessRequestModel request)
+    {
+        var moderators = await _localFile.GetEncryptedFile<List<User>>("catalogs/moderators") ?? [];
+        var moderator = moderators.FirstOrDefault(x => string.Equals(x.Username, request.Username, StringComparison.OrdinalIgnoreCase));
+
+        if (moderator == null)
+        {
+            using var directoryUser = _provider.FindUser(request.Username)
+                ?? throw new Exception($"Användaren {request.Username} hittades inte i Active Directory.");
+
+            moderator = new User
+            {
+                Username = directoryUser.SamAccountName,
+                DisplayName = directoryUser.DisplayName,
+                Email = directoryUser.EmailAddress,
+                Office = directoryUser.Office,
+                Title = directoryUser.Title,
+                ElectedRepresentative = directoryUser.ElectedRepresentative,
+                Department = directoryUser.Department,
+                Division = directoryUser.Division,
+                Manager = directoryUser.Manager
+            };
+            moderator.Managers = _provider.GetUserManagers(moderator);
+            moderators.Add(moderator);
+        }
+
+        var permissions = moderator.Permissions ??= new PermissionsModel();
+        static List<string> Merge(List<string>? current, IEnumerable<string> added)
+            => [.. (current ?? []).Concat(added).Where(x => !string.IsNullOrWhiteSpace(x))
+                .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase)];
+
+        permissions.Groups = Merge(permissions.Groups, request.ApprovedGroups);
+
+        if (request.ApprovedGroups.Contains("Personal", StringComparer.OrdinalIgnoreCase))
+        {
+            // "All my employees": the approving manager, in the same format as the catalog rebuild (CN of the manager)
+            if (request.ApprovedAllEmployees)
+            {
+                var managerName = moderator.Manager?.StartsWith("CN=", StringComparison.OrdinalIgnoreCase) == true && moderator.Manager.Contains(',')
+                    ? moderator.Manager[3..moderator.Manager.IndexOf(',')].Trim()
+                    : request.ManagerName;
+                if (!string.IsNullOrEmpty(managerName))
+                    permissions.Managers = Merge(permissions.Managers, [managerName]);
+            }
+            permissions.Offices = Merge(permissions.Offices, request.ApprovedOffices);
+        }
+
+        if (request.ApprovedGroups.Contains("Studenter", StringComparer.OrdinalIgnoreCase))
+            permissions.Schools = Merge(permissions.Schools, request.ApprovedSchools);
+
+        await _localFile.EncrypteToFile(moderators.OrderBy(o => o.DisplayName).ToList(), "catalogs/moderators");
+
+        // Cached group lists of the user are built from the permissions
+        _cache.Remove($"personal:{request.Username?.ToLower()}");
+        _cache.Remove($"studenter:{request.Username?.ToLower()}");
     }
     #endregion
 }
