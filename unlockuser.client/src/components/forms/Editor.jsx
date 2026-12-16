@@ -639,7 +639,7 @@ function Editor({ label = "Text", name = "text", defaultValue, required, disable
             case key === "clear":
                 // start: 2026-10-25
                 // innerText setter keeps the text as text (no html parsing) and turns line breaks into <br>
-                refEditor.current.innerText = refEditor.current.innerText;
+                refEditor.current.innerText = String(refEditor.current.innerText);
                 syncValue();
                 // end
                 break;
