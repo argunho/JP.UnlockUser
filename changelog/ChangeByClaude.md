@@ -1,5 +1,17 @@
 # UnlockUser
 
+## 2026-12-17 17:33
+Search page: after the form was moved to SearchForm.jsx the results were saved in the form's own state and never shown on the page. The state and the search logic are now only in Home.jsx, and SearchForm.jsx only shows the fields. The loaded accounts are kept in a state instead of a ref, so the form is rendered again when the data is loaded (this also removes the ESLint errors). The group list is shown again, and the chosen school is reset together with the form.
+
+- unlockuser.client/src/pages/auth/Home.jsx:1,50-58,71-100,124,159-261,296-313 — modified: accounts state, `onChange`, `onSubmit` and `useActionState` moved back, props to `SearchForm`
+- unlockuser.client/src/components/blocks/SearchForm.jsx:1,20-26,90,112,125 — modified: props instead of own state; deleted: reducer, `waitForCollection`, `onSubmit`, `onChange`
+
+## 2026-12-17 16:33
+The logs folder is no longer tracked by Git, because the logs contain usernames and login times. The files stay on disk.
+
+- .gitignore:238-241 — modified: `/UnlockUser.Server/wwwroot/logs/` is ignored
+- UnlockUser.Server/wwwroot/logs/ (26 files) — deleted: only from Git tracking, not from disk
+
 ## 2026-12-17 16:19
 Cache page: refreshing a personal list did nothing, because the group was read as the username (the key is `group:username`). Now the part after the colon is the username, and all personal lists of that user are removed and loaded again, also for managers without groups.
 

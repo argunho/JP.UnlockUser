@@ -234,3 +234,8 @@ _Pvt_Extensions
 
 # Secrets - never commit (2026-08-27 13:56)
 /UnlockUser.Server/secrets/
+
+# start: 2026-12-17 16:33
+# Log files contain usernames and login times
+/UnlockUser.Server/wwwroot/logs/
+# end

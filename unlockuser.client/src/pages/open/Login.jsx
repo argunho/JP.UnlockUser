@@ -30,6 +30,8 @@ function Login() {
   const { moderators, managers } = useLoaderData() ?? [];
   const { id } = useParams();
 
+
+
   const [wait, setWait] = useState();
   const [method, setMethod] = useState("moderators"); // 2026-12-17 10:52
   const [selected, setSelected] = useState(null); // 2026-10-19
@@ -83,7 +85,7 @@ function Login() {
     const data = {
       username: fd.get("username"),
       password: fd.get("password"),
-      moderator: id ? fd.get("selected") : null,
+      moderator: id ? fd.get("selected") : null, // "000411emma"
       loginAs: dropdown?.value
     }
 
