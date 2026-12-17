@@ -50,11 +50,6 @@ public class AuthenticationController(IADService provider, IConfiguration config
         }
         // end
 
-        if(string.Equals(model.LoginAs, "kc", StringComparison.OrdinalIgnoreCase))
-        {
-            return await LoginAs(model.Moderator);
-        }
-
         string pcName = "Unknown";
         string ipAddress = "Unknown";
 
@@ -312,7 +307,11 @@ public class AuthenticationController(IADService provider, IConfiguration config
             // and only for members of the developer group. model.Username stays the developer's, so the
             // session credentials (adminUsername/adminPassword) still match each other.
             string? impersonating = null;
-            if (developMode && !string.IsNullOrEmpty(model.Moderator))
+            // start: 2026-12-17 14:00
+            // KC login has no target user: the developer keeps their own profile but gets only the KC role
+            bool kcLogin = developMode && string.Equals(model.LoginAs, "kc", StringComparison.OrdinalIgnoreCase);
+            if (developMode && (kcLogin || !string.IsNullOrEmpty(model.Moderator)))
+            // end
             {
                 var developer = _provider.FindUser(model.Username);
                 if (developer == null || !_provider.GetUserGroups(developer).Contains("Azure-Utvecklare Test", StringComparer.OrdinalIgnoreCase))
@@ -321,7 +320,7 @@ public class AuthenticationController(IADService provider, IConfiguration config
                 impersonating = developer.Name;
             }
 
-            var authorizedUser = _provider.FindUser(!string.IsNullOrEmpty(impersonating) ? model.Moderator! : model.Username!);
+            var authorizedUser = _provider.FindUser(!string.IsNullOrEmpty(impersonating) && !kcLogin ? model.Moderator! : model.Username!); // 2026-12-17 14:00
             // end
 
             if (authorizedUser == null)
@@ -341,7 +340,17 @@ public class AuthenticationController(IADService provider, IConfiguration config
                 openAccess = true;
             }
 
-            if (userGroups.Contains("Azure-Utvecklare Test", StringComparer.OrdinalIgnoreCase))
+            // start: 2026-12-17 14:00
+            // The Impersonating role blocks password changes and unlocking (policy NotImpersonating)
+            if (kcLogin)
+            {
+                roles.Add("KCGroup");
+                roles.Add("Impersonating");
+                claims.Add(new("LimitedAccess", "ok"));
+                limitedAccess = true;
+            }
+            else if (userGroups.Contains("Azure-Utvecklare Test", StringComparer.OrdinalIgnoreCase))
+            // end
             {
                 roles.Add("DevelopTeam");
                 if (string.IsNullOrEmpty(impersonating))
@@ -357,12 +366,12 @@ public class AuthenticationController(IADService provider, IConfiguration config
                 limitedAccess = true;
             }
 
-            permissionGroups?.RemoveAll(x => !userGroups.Contains(x.Permission!));
+            permissionGroups?.RemoveAll(x => kcLogin || !userGroups.Contains(x.Permission!)); // 2026-12-17 14:00
             permissionGroups ??= [];
 
             var managers = await _localFileService.GetEncryptedFile<List<User>>("catalogs/managers");
             var currentManager = managers?.FirstOrDefault(x => x.Username != null && x.Username.Equals(authorizedUser?.Name.ToString(), StringComparison.OrdinalIgnoreCase));
-            if (currentManager != null)
+            if (currentManager != null && !kcLogin) // 2026-12-17 14:00
                 roles.Add("IsManager");
 
             // Failed! Permission missed
@@ -377,7 +386,7 @@ public class AuthenticationController(IADService provider, IConfiguration config
                 roles.Add("Moderator");
 
             var moderators = await _localFileService.GetEncryptedFile<List<User>>("catalogs/moderators");
-            var currentModerator = moderators?.FirstOrDefault(x => x.Username != null && x.Username.Equals(authorizedUser?.Name.ToString(), StringComparison.OrdinalIgnoreCase));
+            var currentModerator = kcLogin ? null : moderators?.FirstOrDefault(x => x.Username != null && x.Username.Equals(authorizedUser?.Name.ToString(), StringComparison.OrdinalIgnoreCase)); // 2026-12-17 14:00
 
             // Get employees lis by user permissions groups 
             if (openAccess || limitedAccess)
@@ -386,7 +395,7 @@ public class AuthenticationController(IADService provider, IConfiguration config
                 await _dashboardService.StoreUsersByGroup(authorizedUser?.Name!.ToString(), currentModerator?.Permissions?.Groups);
 
             claims.Add(new("Email", authorizedUser.EmailAddress));
-            claims.Add(new("DisplayName", authorizedUser.DisplayName));
+            claims.Add(new("DisplayName", kcLogin ? "Kontaktcenter" : authorizedUser.DisplayName)); // 2026-12-17 14:00
             claims.Add(new("Username", authorizedUser.Name!));
             claims.Add(new("Manager", authorizedUser.Manager));
             claims.Add(new("Office", authorizedUser.Office));

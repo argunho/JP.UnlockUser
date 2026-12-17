@@ -80,11 +80,6 @@ function Login() {
 
   async function onSubmit(previous, fd) {
 
-    if (id && dropdown?.list?.length > 0 && !fd.get("selected")) {
-        handleResponse({ color: "warning", msg: `Välj en ${dropdown?.login}.` });
-        return;
-    }
-
     const data = {
       username: fd.get("username"),
       password: fd.get("password"),
@@ -92,8 +87,14 @@ function Login() {
       loginAs: dropdown?.value
     }
 
+    // start: 2026-12-17 14:00
+    if (id && dropdown?.list?.length > 0 && !data.moderator) {
+      handleResponse({ color: "warning", msg: `Välj en ${dropdown?.login}.` });
+      return data; // Keeps the typed values in the form
+    }
+    // end
+
     const api = (!!dropdown && !!dropdown?.login) ? `authentication/develop/mode/${id}` : "authentication";
-    console.log(data)
 
     const res = await fetchData({ api: api, method: "post", data: data, action: "return" }) ?? {}; // 2026-10-19
 
@@ -162,7 +163,7 @@ function Login() {
             renderOption={(props, option) => {
               const { key, ...rest } = props;
 
-              return <li key={option.id ?? key} {...rest}> {/* 2026-12-17 13:51 */}
+              return <li key={`${option.id ?? key}_${rest["data-option-index"]}`} {...rest}> {/* 2026-12-17 14:00 */}
                 <span className="d-row jc-between w-100">{option.primary} <span className="secondary-span">{option.secondary}</span></span>
               </li>;
             }}

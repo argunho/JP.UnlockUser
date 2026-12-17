@@ -1,5 +1,12 @@
 # UnlockUser
 
+## 2026-12-17 14:00
+Develop mode login as KC: the KC branch ran only when the one-time key was wrong and issued a token without checking the password. It is removed. KC login now goes through the ordinary check: valid key, correct password and membership of the developer group. The token gets only the roles `KCGroup` and `Impersonating` (password changes are blocked). In the client the password is no longer written to the console, the form keeps its values when no person is selected, and the keys in the list are always unique.
+
+- UnlockUser.Server/Controllers/AuthenticationController.cs:52 — deleted: `LoginAs` call without password check in `LoginDevelopMode`
+- UnlockUser.Server/Controllers/AuthenticationController.cs:310-314,323,343-353,369,374,389,398 — modified: KC login in `LoginCore`
+- unlockuser.client/src/pages/open/Login.jsx:90-95,166 — modified: check of the selected person, option key; deleted: `console.log`
+
 ## 2026-12-17 13:51
 Develop mode login: React warned about duplicate keys in the managers list, because the key was `secondary`, which is the office for managers, and several managers share one office. The username is now sent as `Id` and used as the key, for comparing options and as the submitted value (before, the office was submitted instead of the manager's username).
 
