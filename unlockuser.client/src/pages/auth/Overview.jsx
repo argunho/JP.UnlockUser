@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, use, Fragment } from 'react'; // 2026-11-2
 // Installed
 import { useNavigate, useLoaderData } from 'react-router-dom';
 import {
-    IconButton, TextField, InputAdornment, Alert, List, ListItem, ListItemIcon,
+    IconButton, TextField, InputAdornment, List, ListItem, ListItemIcon,
     ListItemText, Avatar, Collapse, CircularProgress, Paper
 } from '@mui/material';
 import {
@@ -213,7 +213,7 @@ function Overview() {
     // If user not found
     if (!user)
         return <Message res={response ?? messages.none} cancel={() => navigate(-1)} />;
-    
+
     const msg = message?.msg
         ?.replace(/\{name\}/g, `<span style="color: red">${user.displayName}</span>`)
         ?.replace(/\{group\}/g, `<span style="color: red">${checked?.group}</span>`);
@@ -287,7 +287,7 @@ function Overview() {
                     className="d-column jc-center ai-start"
                     sx={{ p: 3 }}>
 
-                    {(!visible && groups) && <TextField
+                    {(visible && hasPermission) && <TextField
                         fullWidth
                         key={message.msg}
                         className="w-100"
@@ -354,11 +354,9 @@ function Overview() {
                     {(!loginCheck && response && matched?.length == 0) && <Message res={response} cancel={() => navigate(-1)} />}
                 </Paper>
 
-                <Paper variant="outlined" className="d-column jc-center ai-start" sx={{ mt: 1, pt: 2, pb: 2 }}>
+                {(isManager && !hasPermission) && <Paper variant="outlined" className="d-column jc-center ai-start" sx={{ mt: 1, pt: 2, pb: 2 }}>
                     <RequestForm />
-                </Paper>
-
-
+                </Paper>}
 
             </section>
         </div>
