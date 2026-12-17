@@ -100,6 +100,13 @@ public class DataController(IHelpService helpService, ICredentialsService creden
     {
         try
         {
+            // start: 2026-12-17 16:17
+            // The username in the URL can be changed by the client, so only the one from the token is used
+            username = _credentials.GetClaim("username");
+            if (string.IsNullOrEmpty(username))
+                return Unauthorized();
+            // end
+
             // KC group has full access like a real KC login, so it uses the regular session cache path below (supports "overview")
             if (impersonating && !IsUserInRole("KCGroup")) // 2026-09-24
             {
@@ -236,22 +243,25 @@ public class DataController(IHelpService helpService, ICredentialsService creden
     {
         try
         {
-            if (!string.IsNullOrEmpty($"{key}-renew"))
-                await _lockService.GetWaitTask($"{key}-renew");
-
-            await _dashboardService.RemoveStoredByUsername(key);
-
-            if (key.IndexOf(':') > -1)
+            // start: 2026-12-17 16:19
+            // Personal lists are stored as "group:username"
+            var parts = key.Split(':', 2, StringSplitOptions.TrimEntries);
+            if (parts.Length == 2 && parts[1].Length > 0)
             {
-                string username = key.Split(':')[0];
                 var moderators = await _localFileService.GetEncryptedFile<List<Models.User>>("catalogs/moderators") ?? [];
-                if (moderators?.Count > 0)
-                {
-                    var moderator = moderators?.FirstOrDefault(x => x.Username != null && x.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
-                    if (moderator != null && moderator.Permissions != null)
-                        await _dashboardService.StoreUsersByGroup(username, moderator.Permissions?.Groups);
-                }
+                var moderator = moderators.FirstOrDefault(x => string.Equals(x.Username, parts[1], StringComparison.OrdinalIgnoreCase));
+
+                // Cache keys are in lower case, use the saved username when there is one
+                var username = moderator?.Username ?? parts[1];
+                var groups = moderator?.Permissions?.Groups ?? [];
+
+                // Wait for a running refresh, otherwise StoreUsersByGroup would skip the work because of the lock
+                await _lockService.GetWaitTask(username);
+
+                await _dashboardService.RemoveStoredByUsername(username, [.. groups, parts[0]]);
+                await _dashboardService.StoreUsersByGroup(username, groups); // Also adds employees for managers without groups
             }
+            // end
 
             return Ok();
         }

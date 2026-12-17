@@ -1,5 +1,25 @@
 # UnlockUser
 
+## 2026-12-17 16:19
+Cache page: refreshing a personal list did nothing, because the group was read as the username (the key is `group:username`). Now the part after the colon is the username, and all personal lists of that user are removed and loaded again, also for managers without groups.
+
+- UnlockUser.Server/Controllers/DataController.cs:246-264 — modified: key parsing and refresh in `RenewStoredByUsernames`
+
+## 2026-12-17 16:17
+A signed-in user could get another user's employee list by changing the username in the URL; the username is now taken from the token. Renewing the lists now also removes the manager's own lists (`personal:{username}`, `politiker:{username}`), so former employees disappear also for managers without groups.
+
+- UnlockUser.Server/Controllers/DataController.cs:103-108 — modified: username from the token in `GetGroupsMembers`
+- UnlockUser.Server/Services/DashboardService.cs:301-305 — modified: `RemoveStoredByUsername` also removes the manager's lists
+
+## 2026-12-17 16:06
+Managers without permission groups now get their own employees in the list. The employees are added to the manager's cached lists `personal:{username}` and `politiker:{username}` after the group loop. The group "overview" returned all users to everyone; now only users with open or limited access get all users, others get only their own lists. An empty `permissions` claim no longer gives a group with an empty name.
+
+- UnlockUser.Server/Services/DashboardService.cs:212 — modified: the `isManager` block (did not compile) is replaced with a call to `AddManagerEmployees`
+- UnlockUser.Server/Services/DashboardService.cs:111 — deleted: `roles` and `isManager`, the manager is found in `catalogs/managers` instead
+- UnlockUser.Server/Services/DashboardService.cs:233-262 — added: `AddManagerEmployees`
+- UnlockUser.Server/Services/DashboardService.cs:272-283 — modified: "overview" in `GetStoredUsersGroup`
+- UnlockUser.Server/Services/DashboardService.cs:418 — modified: empty groups are removed in `GetClaimGroupUsername`
+
 ## 2026-12-17 14:00
 Develop mode login as KC: the KC branch ran only when the one-time key was wrong and issued a token without checking the password. It is removed. KC login now goes through the ordinary check: valid key, correct password and membership of the developer group. The token gets only the roles `KCGroup` and `Impersonating` (password changes are blocked). In the client the password is no longer written to the console, the form keeps its values when no person is selected, and the keys in the list are always unique.
 

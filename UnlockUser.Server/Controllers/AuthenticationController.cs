@@ -391,7 +391,7 @@ public class AuthenticationController(IADService provider, IConfiguration config
             // Get employees lis by user permissions groups 
             if (openAccess || limitedAccess)
                 await _dashboardService.GetCachedGroupsUsers();
-            else if (authorizedUser != null)
+            else if (authorizedUser != null && !isUnathorized)
                 await _dashboardService.StoreUsersByGroup(authorizedUser?.Name!.ToString(), currentModerator?.Permissions?.Groups);
 
             claims.Add(new("Email", authorizedUser.EmailAddress));
@@ -488,7 +488,7 @@ public class AuthenticationController(IADService provider, IConfiguration config
         return timeLeft.ToString("T");
     }
 
-    private AuthViewModel? ConfigureAuthModel(List<Claim> claims, List<string> roles, string group = null)
+    private AuthViewModel? ConfigureAuthModel(List<Claim> claims, List<string> roles, string? group = null)
     {
         var jwtToken = JsonConvert.SerializeObject(_credentials.GenerateJwtToken(
          claims,

@@ -1,5 +1,6 @@
 ﻿using Google.Apis.Admin.Directory.directory_v1.Data;
 using Microsoft.Extensions.Caching.Memory;
+using System.Runtime.CompilerServices;
 
 namespace UnlockUser.Server.Services;
 
@@ -124,10 +125,6 @@ public class DashboardService(
                     if (cachedGroupMembers?.Count > 0)
                         continue;
 
-                    bool matched = false;
-                    if (username == "710224lind")
-                        matched = true;
-
                     var (alternativeParams, isStudents) = await GetParams(group!, username, false);
                     _cache.TryGetValue(cacheKey!, out List<UserViewModel?>? cachedUsers);
 
@@ -201,8 +198,8 @@ public class DashboardService(
 
                             // Users model to view
                             cachedUsers = [.. employees?.Select(s => new UserViewModel(s))!];
-                            _ = cachedUsers?.ConvertAll(x => x.Group = group).ToList();
-                            _ = cachedUsers?.ConvertAll(x => x.PasswordLength = 12).ToList();
+                            _ = cachedUsers?.ConvertAll(x => x!.Group = group).ToList();
+                            _ = cachedUsers?.ConvertAll(x => x!.PasswordLength = 12).ToList();
                         }
 
                         return cachedUsers;
@@ -211,6 +208,8 @@ public class DashboardService(
 
                     _logger.LogTrace("Gruppdata har laddats ner. Group: {group}. Tid: {time}.", group, DateTime.Now.ToString("G"));
                 }
+
+                await AddManagerEmployees(username); // 2026-12-17 16:06
 
                 _logger.LogTrace("Dashboard data setup completed.");
             }
@@ -231,6 +230,37 @@ public class DashboardService(
         // end: Wait for an existing dashboard refresh instead of immediately continuing with stale/missing cache - 2026-12-14
     }
 
+    // start: 2026-12-17 16:06
+    // Adds the manager's own employees to the manager's lists, also when the manager has no groups
+    private async Task AddManagerEmployees(string username)
+    {
+        var managers = await _localFileService.GetEncryptedFile<List<Manager>>("catalogs/managers") ?? [];
+        if (!managers.Any(x => string.Equals(x.Username, username, StringComparison.OrdinalIgnoreCase)))
+            return;
+
+        await GetCachedGroupsUsers(); // Fills the shared lists if they are not cached yet
+
+        string[] groups = ["personal", "politiker"];
+        foreach (var group in groups)
+        {
+            var own = (_cache.Get<List<UserViewModel>>(group) ?? [])
+                .Where(x => x.Manager?.StartsWith($"CN={username},", StringComparison.OrdinalIgnoreCase) == true);
+
+            // A new list is stored, the shared list must not be changed
+            var key = $"{group}:{username.ToLower()}";
+            List<UserViewModel> users = [.. (_cache.Get<List<UserViewModel>>(key) ?? [])
+                .Concat(own)
+                .DistinctBy(x => x.Username, StringComparer.OrdinalIgnoreCase)];
+
+            _cache.Set(key, users, new MemoryCacheEntryOptions
+            {
+                SlidingExpiration = TimeSpan.FromHours(1),
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(2)
+            });
+        }
+    }
+    // end
+
     public async Task<List<UserViewModel>> GetStoredUsersGroup(string group, string? username = null)
     {
         username ??= _credentials.GetClaim("username");
@@ -239,7 +269,18 @@ public class DashboardService(
             await Task.WhenAny(_lockService.GetWaitTask(username!), Task.Delay(3000));
 
         if (string.Equals(group, "Overview", StringComparison.OrdinalIgnoreCase))
-            return GetGroupsCachedUsers();
+        // start: 2026-12-17 16:06
+        {
+            // Only users with open or limited access see everyone, others see only their own lists
+            if (_credentials.GetClaim("openAccess") != null || _credentials.GetClaim("limitedAccess") != null)
+                return GetGroupsCachedUsers();
+
+            string[] ownGroups = ["personal", "politiker", "studenter"];
+            return [.. ownGroups
+                .SelectMany(g => _cache.Get<List<UserViewModel>>($"{g}:{username?.ToLower()}") ?? [])
+                .DistinctBy(x => x.Username, StringComparer.OrdinalIgnoreCase)];
+        }
+        // end
 
         var openAccess = _credentials.GetClaim("openAccess") != null;
         var cacheKey = (openAccess || string.IsNullOrEmpty(username)) ? group.ToLower() : $"{group.ToLower()}:{username?.ToLower()}";
@@ -257,7 +298,11 @@ public class DashboardService(
         if (string.IsNullOrEmpty(username))
             return;
 
-        foreach (var group in groups)
+        // start: 2026-12-17 16:17
+        // The manager's own lists exist even when the manager has no groups
+        string[] managerGroups = ["personal", "politiker"];
+        foreach (var group in (groups ?? []).Union(managerGroups, StringComparer.OrdinalIgnoreCase))
+        // end
         {
             var cacheKey = group?.ToLower();
             var groupCacheKey = $"{cacheKey}:{username.ToLower()}";
@@ -367,14 +412,14 @@ public class DashboardService(
         // Session users calims data
         if (string.IsNullOrEmpty(username))
         {
-            var claims = _credentials.GetClaims(["username", "permissions"]);
+            var claims = _credentials.GetClaims(["username", "permissions", "roles"]);
             if (claims == null)
             {
                 _logger.LogWarning("No claims available from credentials; aborting StoreUsersByGroup.");
                 return (null, []);
             }
             claims.TryGetValue("username", out username);
-            groups ??= claims!.TryGetValue("permissions", out string? permissions) ? [.. permissions.Split(',')] : [];
+            groups ??= claims!.TryGetValue("permissions", out string? permissions) ? [.. permissions.Split(',', StringSplitOptions.RemoveEmptyEntries)] : []; // 2026-12-17 16:06
         }
 
         return (username, groups ?? []);

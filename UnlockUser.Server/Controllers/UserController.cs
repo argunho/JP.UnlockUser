@@ -10,7 +10,7 @@ namespace UnlockUser.Server.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
-[Authorize(Roles = "Moderator,ITGroup,DevelopTeam,KCGroup")]
+[Authorize(Roles = "Moderator,ITGroup,DevelopTeam,KCGroup,IsManager")]
 public class UserController(IADService provider, IConfiguration config, ILocalFileService localFileService, 
     IHelpService helpService, ILocalUserService localUserService, IMemoryCache memoryCahce,
     ICredentialsService credinalService, DashboardService dashboard, ILogger<UserController> logger) : ControllerBase

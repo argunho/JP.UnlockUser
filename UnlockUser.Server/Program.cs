@@ -158,7 +158,10 @@ builder.Services.AddAuthorizationBuilder()
     )
     .AddPolicy("NotUnauthorized", policy =>
         policy.RequireAssertion(context =>
-            !context.User.IsInRole("Unauthorized")));
+            !context.User.IsInRole("Unauthorized")))
+    .AddPolicy("NotManager", policy =>
+        policy.RequireAssertion(context =>
+            !context.User.IsInRole("IsManager")));
 
 #region Help package library
 // Help library pacjage services
