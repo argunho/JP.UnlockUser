@@ -56,7 +56,6 @@ function AccessGrant() {
             offices: fd.getAll("offices"),
             schools: fd.getAll("schools")
         };
-        console.log(data)
 
         if (data !== null) return;
         

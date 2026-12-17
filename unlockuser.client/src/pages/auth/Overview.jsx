@@ -66,7 +66,6 @@ function Overview() {
     const { fetchData, response, pending, success, handleResponse } = use(FetchContext);
     const { groups, schools, managers, politicians } = user?.permissions ?? {};
 
-    console.log(user, moderators, collections, roles)
     const accessToPasswordManage = permissions.split(',').find(x => x === user?.group) != null;
     const hasPermission = groups?.length > 0;
     const isEmployee = user?.passwordLength > 8;
@@ -214,9 +213,7 @@ function Overview() {
     // If user not found
     if (!user)
         return <Message res={response ?? messages.none} cancel={() => navigate(-1)} />;
-
-    console.log(visible)
-
+    
     const msg = message?.msg
         ?.replace(/\{name\}/g, `<span style="color: red">${user.displayName}</span>`)
         ?.replace(/\{group\}/g, `<span style="color: red">${checked?.group}</span>`);
