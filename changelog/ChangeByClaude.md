@@ -1,5 +1,11 @@
 # UnlockUser
 
+## 2026-12-17 13:51
+Develop mode login: React warned about duplicate keys in the managers list, because the key was `secondary`, which is the office for managers, and several managers share one office. The username is now sent as `Id` and used as the key, for comparing options and as the submitted value (before, the office was submitted instead of the manager's username).
+
+- UnlockUser.Server/Controllers/CatalogController.cs:217,225 — modified: `Id` in the moderators and managers lists
+- unlockuser.client/src/pages/open/Login.jsx:162,167,174-175 — modified: `id` instead of `secondary`
+
 ## 2026-12-17 10:52
 Develop mode login: the list, the radio buttons and the label "Inloggningsmetod" were drawn over each other, because the form had a fixed height of 320px. The form now grows with its content in develop mode; the ordinary login is unchanged. The radio buttons wrote the list into the selected person instead of the list, and the Autocomplete got an object instead of an array; now they switch between Moderators and Managers, and KC hides the list.
 

@@ -80,6 +80,11 @@ function Login() {
 
   async function onSubmit(previous, fd) {
 
+    if (id && dropdown?.list?.length > 0 && !fd.get("selected")) {
+        handleResponse({ color: "warning", msg: `Välj en ${dropdown?.login}.` });
+        return;
+    }
+
     const data = {
       username: fd.get("username"),
       password: fd.get("password"),
@@ -152,20 +157,20 @@ function Login() {
             options={dropdown.list} // 2026-12-17 10:52
             value={selected}
             getOptionLabel={(option) => option?.primary ?? ""}
-            isOptionEqualToValue={(option, value) => option?.secondary === value?.secondary}
+            isOptionEqualToValue={(option, value) => option?.id === value?.id} // 2026-12-17 13:51
             onChange={(e, option) => setSelected(option)}
             renderOption={(props, option) => {
               const { key, ...rest } = props;
 
-              return <li key={option.secondary ?? key} {...rest}>
+              return <li key={option.id ?? key} {...rest}> {/* 2026-12-17 13:51 */}
                 <span className="d-row jc-between w-100">{option.primary} <span className="secondary-span">{option.secondary}</span></span>
               </li>;
             }}
             renderInput={(params) => <TextField {...params} label={dropdown.label} required />}
             disabled={disabled}
           />
-          {/* The visible input holds the display name, so the username (secondary) is submitted from here */}
-          <input type="hidden" name="selected" value={selected?.secondary ?? ""} />
+          {/* The visible input holds the display name, so the username (id) is submitted from here */}
+          <input type="hidden" name="selected" value={selected?.id ?? ""} /> {/* 2026-12-17 13:51 */}
         </Collapse>
 
         {/* Radio buttons to choose the correctly sign method */}

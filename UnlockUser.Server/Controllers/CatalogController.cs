@@ -214,6 +214,7 @@ public class CatalogController(ILocalFileService localFileService, IHelpService 
             var catalogModrators = await _localFileService.GetEncryptedFile<List<User>>("catalogs/moderators") ?? [];
             var moderators = catalogModrators.Select(s => new ViewModel
             {
+                Id = s.Username, // 2026-12-17 13:51
                 Primary = s.DisplayName,
                 Secondary = s.Username
             });
@@ -221,6 +222,7 @@ public class CatalogController(ILocalFileService localFileService, IHelpService 
             var catalogManagers = await _localFileService.GetEncryptedFile<List<User>>("catalogs/managers") ?? [];
             var managers = catalogManagers.Select(s => new ViewModel
             {
+                Id = s.Username, // 2026-12-17 13:51
                 Primary = s.DisplayName,
                 Secondary = s.Office
             });

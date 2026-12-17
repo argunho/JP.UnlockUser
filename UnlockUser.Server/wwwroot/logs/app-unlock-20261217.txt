@@ -13,3 +13,9 @@
 2026-12-17 11:28:43.341 +01:00 [INF] Autentisering utförd vid: 2026-12-17 11:28. User: 790822asla. Department: IT avdelning. Office: IT avdelning.
 2026-12-17 13:13:19.526 +01:00 [WRN] Ett obehörigt inloggningsförsök upptäcktes
 2026-12-17 13:13:19.526 +01:00 [WRN] Ett obehörigt inloggningsförsök upptäcktes
+2026-12-17 13:35:06.157 +01:00 [INF] Autentisering utförd vid: 2026-12-17 13:35. User: 790822asla. Department: IT avdelning. Office: IT avdelning.
+2026-12-17 13:35:50.021 +01:00 [INF] Autentisering utförd vid: 2026-12-17 13:35. User: 790822asla. Department: IT avdelning. Office: IT avdelning.
+2026-12-17 13:41:05.157 +01:00 [INF] Autentisering utförd vid: 2026-12-17 13:41. User: 790822asla. Department: IT avdelning. Office: IT avdelning.
+2026-12-17 13:41:58.843 +01:00 [INF] Autentisering utförd vid: 2026-12-17 13:41. User: 790822asla. Department: IT avdelning. Office: IT avdelning.
+2026-12-17 13:46:57.786 +01:00 [INF] Autentisering utförd vid: 2026-12-17 13:46. User: 790822asla. Department: Alvesta 1 tim. Office: Alvesta 1 tim.
+2026-12-17 13:47:33.416 +01:00 [INF] Autentisering utförd vid: 2026-12-17 13:47. User: 790822asla. Department: IT avdelning. Office: IT avdelning.
