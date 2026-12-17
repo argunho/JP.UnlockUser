@@ -103,7 +103,7 @@ public class UserController(IADService provider, IConfiguration config, ILocalFi
 
     [HttpGet("by/{key}")]
     [HttpGet("by/{key}/search/{search:bool}")]
-    [Authorize(Roles = "ITGroup,DevelopTeam,KCGroup,Moderator")]
+    [Authorize(Roles = "ITGroup,DevelopTeam,KCGroup,Moderator,IsManager")]
     public async Task<IActionResult> GetUserByUsername(string key, bool search = false)
     {
         try
@@ -136,7 +136,7 @@ public class UserController(IADService provider, IConfiguration config, ILocalFi
                              Id = s.Username,
                              Primary = s.DisplayName,
                              Secondary = $"{s.Office} > {(s.Department == s.Office ? s.Division : s.Department)}"
-                         }) ?? []]; ;
+                         }) ?? []];
 
                         bool isLocked = _provider.UserIsLocked(user.Username);
 

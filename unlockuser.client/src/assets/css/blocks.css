@@ -250,6 +250,7 @@ section.box-secondary {
   justify-self: flex-start !important;
   align-self: flex-start !important;
   margin-left: 0 !important;
+  font-size: 18px !important;
 }
 
 div.box-case .box-avatar {

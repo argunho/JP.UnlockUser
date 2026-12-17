@@ -10,7 +10,7 @@ import ModalView from './../modals/ModalView';
 import Message from './Message';
 import ActionsTab from './../blocks/ActionsTab';
 import Renew from './Renew';
-import ModalCaseForm from '../../modals/ModalCaseForm';
+import ModalCaseForm from './../modals/ModalCaseForm';
 
 // Models
 import { AllTips, Tips } from '../../models/HelpTexts';
@@ -112,4 +112,4 @@ function ResultBlock({ pending, users, isClass, res, group, search, onReset }) {
   )
 }
 
-export default ResultBlock
+export default ResultBlock;

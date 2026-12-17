@@ -1,5 +1,11 @@
 # UnlockUser
 
+## 2026-12-17 21:23
+Access request form: after the form was moved to RequestForm.jsx the project did not compile (the component imported itself) and the form used variables that stayed in RequestAccess.jsx. The state and the logic are now in RequestForm.jsx, so the form works on any page without props. RequestAccess.jsx only shows the text and the form.
+
+- unlockuser.client/src/components/forms/RequestForm.jsx:5,8-9,14-65,94 — modified: groups, state, loading, `onToggle` and `onSubmit` moved here, imports corrected, line break in the open case message; deleted: import of itself, unused imports
+- unlockuser.client/src/pages/auth-limited/RequestAccess.jsx:50 — modified: `<RequestForm />` without props; deleted: groups, state and functions that were moved
+
 ## 2026-12-17 17:33
 Search page: after the form was moved to SearchForm.jsx the results were saved in the form's own state and never shown on the page. The state and the search logic are now only in Home.jsx, and SearchForm.jsx only shows the fields. The loaded accounts are kept in a state instead of a ref, so the form is rendered again when the data is loaded (this also removes the ESLint errors). The group list is shown again, and the chosen school is reset together with the form.
 

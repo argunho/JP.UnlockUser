@@ -2,7 +2,10 @@ import { useEffect, useRef, useState, use, Fragment } from 'react'; // 2026-11-2
 
 // Installed
 import { useNavigate, useLoaderData } from 'react-router-dom';
-import { IconButton, TextField, InputAdornment, Alert, List, ListItem, ListItemIcon, ListItemText, Avatar, Collapse, CircularProgress } from '@mui/material';
+import {
+    IconButton, TextField, InputAdornment, Alert, List, ListItem, ListItemIcon,
+    ListItemText, Avatar, Collapse, CircularProgress, Paper
+} from '@mui/material';
 import {
     Edit, SearchSharp, SearchOffSharp, Label, AlternateEmail, Password, Send, Check, Error,
     Business, AccountBalance, Shield, ArrowForward, FactCheck, KeyboardArrowDown, KeyboardArrowUp, Login
@@ -13,6 +16,7 @@ import TabPanel from '../../components/blocks/TabPanel';
 import Message from '../../components/blocks/Message';
 import ListView from './../../components/lists/ListView';
 import ModalForm from '../../components/modals/ModalForm';
+import RequestForm from '../../components/forms/RequestForm';
 
 // Functions
 import { DecodedClaims } from './../../functions/DecodedToken';
@@ -58,14 +62,16 @@ const messages = {
 
 function Overview() {
     const { user, moderators, collections } = useLoaderData();
-
-    const { permissions, openAccess, limitedAccess } = DecodedClaims();
+    const { permissions, openAccess, limitedAccess, roles } = DecodedClaims();
     const { fetchData, response, pending, success, handleResponse } = use(FetchContext);
     const { groups, schools, managers, politicians } = user?.permissions ?? {};
 
+    console.log(user, moderators, collections, roles)
     const accessToPasswordManage = permissions.split(',').find(x => x === user?.group) != null;
     const hasPermission = groups?.length > 0;
     const isEmployee = user?.passwordLength > 8;
+    const isManager = roles.includes("IsManager");
+    const visible = openAccess || limitedAccess;
 
     const initials = Initials(user?.displayName ?? user?.username ?? "");
 
@@ -82,7 +88,7 @@ function Overview() {
 
     // start: 2026-08-28 15:26
     useEffect(() => {
-        if (!openAccess && !limitedAccess)
+        if (!visible && !isManager)
             navigate("/search", { replace: true });
     }, [openAccess, limitedAccess])
 
@@ -177,7 +183,7 @@ function Overview() {
         { label: "Email", value: user?.email, icon: AlternateEmail },
         { label: isEmployee ? "Arbetsplats" : "Plats", value: [user?.office, user?.office !== user?.department ? user?.department : null].filter(Boolean).join(" "), icon: Business },
         ...(isEmployee ? [{ label: "Förvaltning", value: user?.division, icon: AccountBalance }] : []),
-        ...(groups ? [{
+        ...((groups && visible) ? [{
             label: "Behörigheter", value: "", icon: Shield,
             props: {
                 secondaryAction: <IconButton onClick={() => navigate(`/moderators/view/${user?.username}`)} sx={{ marginRight: "20px" }} >
@@ -196,19 +202,24 @@ function Overview() {
                 </IconButton>
             }
         }] : []),
-        {
+        ...(visible ? [{
             label: "", value: "Kontrollera inloggning", icon: Login, props: {
                 secondaryAction: <IconButton onClick={() => setLoginCheck(login => !login)} sx={{ marginRight: "20px" }}>
                     <Password />
                 </IconButton>
             }
-        }
+        }] : [])
     ];
 
     // If user not found
     if (!user)
         return <Message res={response ?? messages.none} cancel={() => navigate(-1)} />;
 
+    console.log(visible)
+
+    const msg = message?.msg
+        ?.replace(/\{name\}/g, `<span style="color: red">${user.displayName}</span>`)
+        ?.replace(/\{group\}/g, `<span style="color: red">${checked?.group}</span>`);
     return <>
         {/* Tab menu */}
         <TabPanel primary="Anvädarprofil" secondary={
@@ -240,7 +251,7 @@ function Overview() {
                 </div>
 
                 <List className="box-list" disablePadding>
-                    {profileFields.map(({ label, value, icon: Icon, collapse, props }) => <Fragment key={label} /* 2026-11-20 13:10 - the key must be on the outer element */>
+                    {profileFields.map(({ label, value, icon: Icon, collapse, props }) => <Fragment key={label}> {/* 2026-11-20 13:10 - the key must be on the outer element */}
                         <ListItem
                             // divider={index < profileFields.length - 1}, index
                             disableGutters
@@ -273,54 +284,50 @@ function Overview() {
 
             {/* If the user is a member of any password management group. */}
             <section className="d-column jc-start ai-start box-secondary w-100 swing-in-right-bck">
-                <TextField
-                    fullWidth
-                    key={message.msg}
-                    className="w-100"
-                    placeholder={collections?.length > 0 ? "Sök med namn/anvädarnamn/email ..." : "Sök med användarnamn"}
-                    value={value}
-                    onChange={(e) => setSearchValue(e.target?.value)}
-                    InputProps={{
-                        endAdornment: <InputAdornment position="end">
-                            {/* Reset form - button */}
-                            <IconButton
-                                color="error"
-                                type="reset"
-                                className="search-reset"
-                                disabled={!value || value?.length == 0}
-                                onClick={onReset}
-                            >
-                                <SearchOffSharp />
-                            </IconButton>
 
-                            {/* Submit form - button */}
-                            <IconButton
-                                onClick={onSubmit}
-                                sx={{ marginRight: "5px" }} >
-                                <SearchSharp />
-                            </IconButton>
-                        </InputAdornment>
-                    }}
-                    disabled={!hasPermission || (!openAccess && !limitedAccess)}
-                    onKeyDown={(e) => {
-                        if (e.key === "Enter")
-                            onSubmit();
-                    }}
-                />
+                <Paper
+                    elevation={3}
+                    className="d-column jc-center ai-start"
+                    sx={{ p: 3 }}>
 
-                {/* Matched list */}
-                {(matched?.length > 0 && !checked) && <ListView
-                    list={matched}
-                    initials={true} styles={{ maxHeight: "calc(100vh - 450px)", overflow: "auto" }}
-                    onClick={handleChecked} />}
+                    {(!visible && groups) && <TextField
+                        fullWidth
+                        key={message.msg}
+                        className="w-100"
+                        sx={{ mb: 2 }}
+                        placeholder={collections?.length > 0 ? "Sök med namn/anvädarnamn/email ..." : "Sök med användarnamn"}
+                        value={value}
+                        onChange={(e) => setSearchValue(e.target?.value)}
+                        InputProps={{
+                            endAdornment: <InputAdornment position="end">
+                                {/* Reset form - button */}
+                                <IconButton
+                                    color="error"
+                                    type="reset"
+                                    className="search-reset"
+                                    disabled={!value || value?.length == 0}
+                                    onClick={onReset}
+                                >
+                                    <SearchOffSharp />
+                                </IconButton>
 
-                {/* Response from server */}
-                {(!loginCheck && response && matched?.length == 0) && <Message res={response} cancel={() => navigate(-1)} />}
+                                {/* Submit form - button */}
+                                <IconButton
+                                    onClick={onSubmit}
+                                    sx={{ marginRight: "5px" }} >
+                                    <SearchSharp />
+                                </IconButton>
+                            </InputAdornment>
+                        }}
+                        disabled={!hasPermission || (!openAccess && !limitedAccess)}
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter")
+                                onSubmit();
+                        }}
+                    />}
 
-                {/* Local response. Checked user info */}
-                {((!response && matched?.length == 0) || loginCheck) && <Alert className="d-column ai-start message-wrapper" icon={false} color={message.color}>
-                    {/* User info */}
-                    {checked && <div className="w-100 view">
+                    {/* Local response. Checked user info */}
+                    {(((!response && matched?.length == 0) || loginCheck) && checked) && <div className="w-100 view">
 
                         <h3>Namn: {checked.displayName}</h3>
                         <div className="d-row jc-between w-100">
@@ -333,15 +340,29 @@ function Overview() {
                                 <span> - {checked?.office}</span>
                             </div>
                         </div>
+
                     </div>}
 
                     {/* Message */}
-                    <Message res={{
-                        ...message, msg: message?.msg
-                            ?.replace(/\{name\}/g, `<span style="color: red">${user.displayName}</span>`)
-                            ?.replace(/\{group\}/g, `<span style="color: red">${checked?.group}</span>`)
-                    }} close={false} />
-                </Alert>}
+                    <div dangerouslySetInnerHTML={{ __html: msg }} />
+
+                    {/* Matched list */}
+                    {(matched?.length > 0 && !checked) && <ListView
+                        list={matched}
+                        initials={true} styles={{ maxHeight: "calc(100vh - 450px)", overflow: "auto" }}
+                        onClick={handleChecked} />}
+
+
+                    {/* Response from server */}
+                    {(!loginCheck && response && matched?.length == 0) && <Message res={response} cancel={() => navigate(-1)} />}
+                </Paper>
+
+                <Paper variant="outlined" className="d-column jc-center ai-start" sx={{ mt: 1, pt: 2, pb: 2 }}>
+                    <RequestForm />
+                </Paper>
+
+
+
             </section>
         </div>
 
