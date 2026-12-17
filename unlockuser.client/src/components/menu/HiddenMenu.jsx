@@ -1,22 +1,15 @@
-import { use, useEffect } from 'react'; // 2026-11-24 12:01
+import { useEffect } from 'react'; // 2026-11-24 12:01
 
 // Installed
 import { Close, Construction } from '@mui/icons-material'; // 2026-11-24 12:01
-import { IconButton, ClickAwayListener, Button } from '@mui/material';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { IconButton, ClickAwayListener } from '@mui/material';
+import { NavLink } from 'react-router-dom';
 
 // Components
 import Logotype from '../blocks/Logotype';
 
 // Models
 import { Links } from '../../models/Links';
-
-// Functions
-// import { DecodedClaims } from '../../functions/DecodedToken'; // 2026-10-19
-
-// Storage
-import { FetchContext } from './../../storage/FetchContext';
-import { AuthContext } from './../../storage/AuthContext';
 
 // Css
 import '../../assets/css/hidden-menu.css';
@@ -28,11 +21,6 @@ const closeAnimationMs = 600;
 
 function HiddenMenu({ access, developTeam, closing, onClose, onClosed }) { // 2026-11-24 12:01
 
-    const { fetchData } = use(FetchContext);
-    const { authorize } = use(AuthContext);
-
-    const navigate = useNavigate();
-
     // start: 2026-11-24 12:01
     // Let the slide-out animation finish before the menu is unmounted
     useEffect(() => {
@@ -43,15 +31,15 @@ function HiddenMenu({ access, developTeam, closing, onClose, onClosed }) { // 20
     // end
     // const developer = DecodedClaims()?.roles?.split(",").includes("DevelopTeam"); // 2026-10-19
 
-    async function switchModerator() {
-        const res = await fetchData({ api: `authentication/login-as/kc-group`, method: "post", action: "return" }) ?? {};
-        const { token } = res;
+    // async function switchModerator() {
+    //     const res = await fetchData({ api: `authentication/login-as/kc-group`, method: "post", action: "return" }) ?? {};
+    //     const { token } = res;
 
-        if (token) {
-            authorize(token);
-            navigate(`/search/overview`);
-        }
-    }
+    //     if (token) {
+    //         authorize(token);
+    //         navigate(`/search/overview`);
+    //     }
+    // }
 
     return (
         <>
@@ -83,12 +71,14 @@ function HiddenMenu({ access, developTeam, closing, onClose, onClosed }) { // 20
                                 : ((access?.limited ? Links.filter(x => !x.permission)
                                     : Links.filter(x => !x.access))))).map((link, ind) => { // 2026-10-19
 
-                                        const props = link?.url ? { to: link.url } : { component: Button, onClick: switchModerator };
+                                        const props = { to: link.url };
 
                                         return <NavLink
                                             key={ind}
                                             {...props}
-                                            className={({ isActive }) => `hm-link d-row jc-start w-100${link?.developTeam ? " hm-link-dev" : ""}${(isActive && link?.url) ? " active" : ""}${(link?.blink && !sessionStorage.getItem("blinked")) ? " blink-color" : ""}`}> {/* 2026-11-24 12:01 */}
+                                            className={({ isActive }) => `hm-link d-row jc-start w-100
+                                                            ${link?.developTeam ? " hm-link-dev" : ""}${(isActive && link?.url) ? " active" : ""}
+                                                            ${(link?.blink && !sessionStorage.getItem("blinked")) ? " blink-color" : ""}`}> {/* 2026-11-24 12:01 */}
                                             <link.icon color={link?.color} /> {link.label}
                                         </NavLink>
                                     })}

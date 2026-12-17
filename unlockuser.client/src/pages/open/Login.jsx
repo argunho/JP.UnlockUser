@@ -2,7 +2,7 @@
 import { useEffect, useActionState, useState, use } from 'react';
 
 // Installed Checkbox, FormControlLabel,
-import { TextField, Autocomplete } from '@mui/material'; //, IconButton // 2026-10-19
+import { TextField, Autocomplete, FormControl, FormControlLabel, FormLabel, RadioGroup, Radio, Collapse } from '@mui/material'; //, IconButton // 2026-10-19
 import { useNavigate, useLoaderData, useParams } from 'react-router-dom';
 // import { ContactSupport } from '@mui/icons-material';
 
@@ -18,20 +18,21 @@ import { FetchContext } from './../../storage/FetchContext';
 // Css
 import "./../../assets/css/login.css";
 
-
 let clear = true;
 
 function Login() {
 
-  const [wait, setWait] = useState();
-  const [moderator, setModerator] = useState(null); // 2026-10-19
 
   const { authorize } = use(AuthContext);
   const { response, fetchData, handleResponse } = use(FetchContext);
 
   const navigate = useNavigate();
-  const moderators = useLoaderData() ?? [];
+  const { moderators, managers } = useLoaderData() ?? [];
   const { id } = useParams();
+
+  const [wait, setWait] = useState();
+  const [method, setMethod] = useState("moderators"); // 2026-12-17 10:52
+  const [selected, setSelected] = useState(null); // 2026-10-19
 
   useEffect(() => {
     document.title = "UnlockUser | Logga in";
@@ -61,16 +62,36 @@ function Login() {
     }, 1000)
   }
 
+  // start: 2026-12-17 10:52
+  const methods = id ? [
+    { value: "moderators", label: "Moderators", list: moderators ?? [], color: "primary", login: "moderator" },
+    { value: "managers", label: "Managers", list: managers ?? [], color: "warning", login: "manager" },
+    { value: "kc", label: "KC", list: [], color: "secondary", login: "kontaktcenter" },
+    { value: "", label: "Egen", list: [], color: "default" }
+  ] : [];
+  const dropdown = methods.find(x => x.value === method);
+  const developMode = methods.some(x => x.list.length > 0);
+
+  function onMethodChange(e) {
+    setMethod(e.target.value);
+    setSelected(null); // The selected person belongs to the previous list
+  }
+  // end
+
   async function onSubmit(previous, fd) {
 
     const data = {
       username: fd.get("username"),
       password: fd.get("password"),
-      moderator: id ? fd.get("moderator") : null
+      moderator: id ? fd.get("selected") : null,
+      loginAs: dropdown?.value
     }
 
-    const res = await fetchData({ api: id ? `authentication/develop/mode/${id}` : "authentication", method: "post", data: data, action: "return" }) ?? {}; // 2026-10-19
-    console.log(res)
+    const api = (!!dropdown && !!dropdown?.login) ? `authentication/develop/mode/${id}` : "authentication";
+    console.log(data)
+
+    const res = await fetchData({ api: api, method: "post", data: data, action: "return" }) ?? {}; // 2026-10-19
+
     const { token, timeLeft, groupName } = res;
 
     if (timeLeft) {
@@ -89,7 +110,6 @@ function Login() {
       }
     }
 
-
     return data;
   }
 
@@ -103,12 +123,12 @@ function Login() {
   const [formState, formAction, pending] = useActionState(onSubmit)
   const disabled = pending || !!response;
 
-  return <div className="d-column jc-between ai-start w-100 login-wrapper p-rel fade-in">
+  return <div className={`d-column jc-between ai-start w-100 login-wrapper p-rel fade-in${developMode ? " login-wrapper-extended" : ""}`}> {/* 2026-12-17 10:52 */}
 
     <Logotype />
 
     {/* Form */}
-    <form className="d-column login-form" action={formAction}>
+    <form className="d-column login-form" action={formAction}> {/* 2026-12-17 10:52 */}
       <h2 className="login-label">Logga in</h2>
 
       {[
@@ -125,40 +145,60 @@ function Login() {
       })}
 
       {/* start: 2026-10-19 */}
-      {moderators.length > 0 && <>
-        <Autocomplete
-          className="login-input"
-          options={moderators}
-          value={moderator}
-          getOptionLabel={(option) => option?.primary ?? ""}
-          isOptionEqualToValue={(option, value) => option?.secondary === value?.secondary}
-          onChange={(e, option) => setModerator(option)}
-          renderOption={(props, option) => {
-            const { key, ...rest } = props;
+      {developMode && <> {/* 2026-12-17 10:52 */}
+        <Collapse className="w-100" in={dropdown.list.length > 0} timeout="auto" unmountOnExit> {/* 2026-12-17 10:52 */}
+          <Autocomplete
+            className="login-input"
+            options={dropdown.list} // 2026-12-17 10:52
+            value={selected}
+            getOptionLabel={(option) => option?.primary ?? ""}
+            isOptionEqualToValue={(option, value) => option?.secondary === value?.secondary}
+            onChange={(e, option) => setSelected(option)}
+            renderOption={(props, option) => {
+              const { key, ...rest } = props;
 
-            return <li key={option.secondary ?? key} {...rest}>
-              <span className="d-row jc-between w-100">{option.primary} <span className="secondary-span">{option.secondary}</span></span>
-            </li>;
-          }}
-          renderInput={(params) => <TextField {...params} label="Moderator" required />}
-          disabled={disabled}
-        />
-        {/* The visible input holds the display name, so the username (secondary) is submitted from here */}
-        <input type="hidden" name="moderator" value={moderator?.secondary ?? ""} />
+              return <li key={option.secondary ?? key} {...rest}>
+                <span className="d-row jc-between w-100">{option.primary} <span className="secondary-span">{option.secondary}</span></span>
+              </li>;
+            }}
+            renderInput={(params) => <TextField {...params} label={dropdown.label} required />}
+            disabled={disabled}
+          />
+          {/* The visible input holds the display name, so the username (secondary) is submitted from here */}
+          <input type="hidden" name="selected" value={selected?.secondary ?? ""} />
+        </Collapse>
+
+        {/* Radio buttons to choose the correctly sign method */}
+        {/* start: 2026-12-17 10:52 */}
+        <FormControl component="fieldset" fullWidth disabled={disabled}>
+          <FormLabel component="legend" color={dropdown.color} id="login-method-label">
+            Inloggningsmetod
+          </FormLabel>
+          <RadioGroup
+            row
+            aria-labelledby="login-method-label"
+            name="method"
+            value={method}
+            onChange={onMethodChange}
+          >
+            {methods.map(({ value, label, color }) =>
+              <FormControlLabel key={value} value={value} control={<Radio color={color} />} label={label} />
+            )}
+          </RadioGroup>
+        </FormControl>
+        {/* end */}
       </>}
       {/* end */}
 
       {/* Buttons to submit the form data and confirmation to accept this submit action */}
       <FormButtons
-        label="Logga in"
+        props={{
+          color: dropdown?.color ?? "default"
+        }}
+        label={`Logga in${(!dropdown?.login ? "" : (` som ${dropdown?.login}`))}`}
         disabled={disabled}
         loading={pending} />
     </form>
-
-    {/* Contacts link button  */}
-    {/* <IconButton className="login-contacts-link" onClick={() => navigate("/contacts")} disabled={pending}>
-      <ContactSupport />
-    </IconButton> */}
 
     {/* Response */}
     {(response || wait) && <Message res={response ? response : { color: "warning", msg: `Vänta ${wait} minuter innan du försöker igen.` }} cancel={clearResponse} />}

@@ -1,5 +1,11 @@
 # UnlockUser
 
+## 2026-12-17 10:52
+Develop mode login: the list, the radio buttons and the label "Inloggningsmetod" were drawn over each other, because the form had a fixed height of 320px. The form now grows with its content in develop mode; the ordinary login is unchanged. The radio buttons wrote the list into the selected person instead of the list, and the Autocomplete got an object instead of an array; now they switch between Moderators and Managers, and KC hides the list.
+
+- unlockuser.client/src/pages/open/Login.jsx:34,106-121,126,143-147,167-184 — modified: login method state, lists, radio buttons and class names
+- unlockuser.client/src/assets/css/login.css:27-44 — added: `.login-wrapper-extended` styles
+
 ## 2026-12-07 (16)
 Topdesk case list: cases created from an access request before `AccessRequestId` existed are now linked automatically. When the list is loaded, a case without `AccessRequestId` is matched to a request in `catalogs/access-requests` by case number, and the link is saved in `catalogs/cases`. The last access request case gets the new look and the grant button without a new Topdesk case.
 

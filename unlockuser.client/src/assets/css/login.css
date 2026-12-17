@@ -24,6 +24,29 @@
     padding: 15px 30px;
 }
 
+/* start: 2026-12-17 10:52 */
+/* Develop mode login has more fields, the fixed heights would squeeze them over each other */
+.login-wrapper-extended {
+    height: auto;
+    min-height: 600px;
+    max-height: none;
+    max-width: 760px !important;
+    background-position: center calc(50% - 40px);
+}
+
+.login-wrapper-extended .login-form {
+    height: auto !important;
+}
+
+.login-wrapper-extended .login-form>* {
+    flex-shrink: 0;
+}
+
+.login-wrapper-extended .login-form {
+    width: 400px !important;
+}
+/* end */
+
 .login-label {
     width: 100%;
     margin-bottom: 20px !important;

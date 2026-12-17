@@ -210,13 +210,22 @@ public class CatalogController(ILocalFileService localFileService, IHelpService 
                 _logger.LogWarning("Ett obehörigt inloggningsförsök upptäcktes");
                 return Unauthorized();
             }
-            var catalog = await _localFileService.GetEncryptedFile<List<User>>("catalogs/moderators") ?? [];
-            var moderators = catalog.Select(s => new ViewModel
+
+            var catalogModrators = await _localFileService.GetEncryptedFile<List<User>>("catalogs/moderators") ?? [];
+            var moderators = catalogModrators.Select(s => new ViewModel
             {
                 Primary = s.DisplayName,
                 Secondary = s.Username
             });
-            return Ok(moderators);
+
+            var catalogManagers = await _localFileService.GetEncryptedFile<List<User>>("catalogs/managers") ?? [];
+            var managers = catalogManagers.Select(s => new ViewModel
+            {
+                Primary = s.DisplayName,
+                Secondary = s.Office
+            });
+
+            return Ok( new { moderators, managers });
         }
         catch (Exception ex)
         {

@@ -47,7 +47,7 @@ function FormModel({ children, api, method, checkbox }) {
 
     if (Object.keys(errors).length > 0)
       return { errors, data };
-    console.log("FormModel onSubmit data:", data);
+
     // Request
     await fetchData({ api: api, method: method, data: data, action: "done" });
     return null;

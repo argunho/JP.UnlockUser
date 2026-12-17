@@ -50,6 +50,10 @@ public class AuthenticationController(IADService provider, IConfiguration config
         }
         // end
 
+        if(string.Equals(model.LoginAs, "kc", StringComparison.OrdinalIgnoreCase))
+        {
+            return await LoginAs(model.Moderator);
+        }
 
         string pcName = "Unknown";
         string ipAddress = "Unknown";
@@ -91,7 +95,8 @@ public class AuthenticationController(IADService provider, IConfiguration config
     // moderator's permissions. Roles claim is left empty so role-gated endpoints
     // (adding moderators, editing permissions, etc.) stay out of reach, and the
     // "Impersonating" claim is used by UserController to block password changes.
-    [HttpPost("login-as/kc-group")]
+
+    //[HttpPost("login-as/kc-group")]
     [HttpPost("login-as/{username}")]
     [Authorize(Roles = "ITGroup,DevelopTeam")]
     public async Task<IActionResult> LoginAs(string? username = null)
@@ -361,7 +366,6 @@ public class AuthenticationController(IADService provider, IConfiguration config
                 roles.Add("IsManager");
 
             // Failed! Permission missed
-            permissionGroups = [];
             bool isUnathorized = false;
             if (permissionGroups.Count == 0 && roles.Count == 0)
             {

@@ -56,21 +56,18 @@ function AccessGrant() {
             offices: fd.getAll("offices"),
             schools: fd.getAll("schools")
         };
-console.log(data)
+        console.log(data)
 
-if(data !== null) return;
+        if (data !== null) return;
+        
         const success = await fetchData({ api: `access/grant/${id}`, method: "post", action: "success" });
         if (success) setRequest(prev => ({ ...prev, grantedDate: new Date().toISOString() }));
-        // const success = await fetchData({ api: api, method: "post", data: data, action: "success" });
-        // if (success) {
-        //     revalidator.revalidate();
-        //     onClose?.();
-        // }
+
     }
 
     const [formState, formAction, pending] = useActionState(onSubmit, { errors: null });
 
-console.log(request)
+
     return <>
         <TabPanel primary="Lägg upp godkända behörigheter" secondary={request?.caseNumber ? `Ärende nummer: ${request.caseNumber}` : null} />
 

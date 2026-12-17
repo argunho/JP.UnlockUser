@@ -12,8 +12,16 @@
     flex-direction: column;
 }
 
+*.d-column {
+    flex-direction: column !important;
+}
+
 .d-row {
     flex-direction: row;
+}
+
+*.d-row-force {
+    flex-direction: row !important;
 }
 
 .wrap {

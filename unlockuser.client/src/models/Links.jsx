@@ -2,7 +2,7 @@
 import {
     Logout, FactCheck, Settings, School, 
     WorkHistory, ErrorOutline, BarChart, Home, MenuBook, Cases,
-    UploadFile, Info, ForwardToInbox, PermPhoneMsg,
+    UploadFile, Info, ForwardToInbox,
     DeveloperMode, Storage // 2026-10-19
 } from '@mui/icons-material';
 
@@ -20,8 +20,6 @@ export const Links = [
     { label: "Cacheminne", url: "/dashboard/cache", icon: Storage, access: true, permission: true, developTeam: true }, // 2026-11-24
     { label: "Loggfiler", url: "/dashboard/errors", icon: ErrorOutline, access: true, permission: true, developTeam: true },
     { label: "Google-tjänstkonto", url: "/dashboard/configuration", icon: UploadFile, access: true, permission: true, developTeam: true },
-    // { label: "Kontakta kontaktcenter", url: "/contact", icon: LiveHelp, access: false },
-    { label: "Logga in som Kontaktcenter", url: null, icon: PermPhoneMsg, access: true, permission: true, developTeam: true },
-    { label: "Logga ut (develop mode)", url: "/session/logout/dm", icon: DeveloperMode, access: true, permission: true, developTeam: true }, // 2026-10-19
+    { label: "Logga in (develop mode)", url: "/session/logout/dm", icon: DeveloperMode, access: true, permission: true, developTeam: true }, // 2026-10-19
     { label: "Logga ut", url: "/session/logout", icon: Logout, access: false }
 ];
