@@ -2,7 +2,7 @@
 import {
     Logout, FactCheck, Settings, School, 
     WorkHistory, ErrorOutline, BarChart, Home, MenuBook, Cases,
-    UploadFile, Info, ForwardToInbox,
+    UploadFile, Info, ForwardToInbox, FastCheck,
     DeveloperMode, Storage // 2026-10-19
 } from '@mui/icons-material';
 
@@ -15,7 +15,7 @@ export const Links = [
     { label: "Skolor/Utbildningsanstalt", url: "/catalog/schools", icon: School, access: true, permission: true },
     { label: "Statistik", url: "/catalog/statistics", icon: BarChart, access: true, permission: true },
     { label: "Historik", url: "/catalog/history", icon: WorkHistory, access: true, permission: true },
-    { label: "Behörighetsbegäran", url: "/access/requests", icon: Cases, access: true },
+    { label: "Behörighetsbegäran", url: "/topdesk/cases/access/requests", icon: FastCheck, access: true },
     { label: "Topdesk ärende", url: "/topdesk/cases", icon: Cases, access: true },
     { label: "Skicka mail", url: "/send/email", icon: ForwardToInbox, color: "warning", access: true, permission: true },
     { label: "Cacheminne", url: "/dashboard/cache", icon: Storage, access: true, permission: true, developTeam: true }, // 2026-11-24
