@@ -1,5 +1,11 @@
 # UnlockUser
 
+## 2026-12-18 (Access requests menu icon)
+The menu item "Behörighetsbegäran" uses `AdminPanelSettings` instead of `HowToReg`, as the user asked.
+
+- unlockuser.client/src/models/Links.jsx:5 — modified: `HowToReg` -> `AdminPanelSettings` in the import
+- unlockuser.client/src/models/Links.jsx:18 — modified: `icon: AdminPanelSettings`
+
 ## 2026-12-18 (Build fix: FastCheck icon)
 `npm run build` failed: `FastCheck` does not exist in `@mui/icons-material`. The menu item "Behörighetsbegäran" now uses `HowToReg` (person with a check mark).
 
