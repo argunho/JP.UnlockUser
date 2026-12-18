@@ -1,5 +1,11 @@
 # UnlockUser
 
+## 2026-12-18 (Build fix: FastCheck icon)
+`npm run build` failed: `FastCheck` does not exist in `@mui/icons-material`. The menu item "Behörighetsbegäran" now uses `HowToReg` (person with a check mark).
+
+- unlockuser.client/src/models/Links.jsx:5 — modified: `FastCheck` replaced by `HowToReg` in the import
+- unlockuser.client/src/models/Links.jsx:18 — modified: `icon: FastCheck` -> `icon: HowToReg` (FactCheck is already used by "Mina behörigheter")
+
 ## 2026-12-18 (Access grant page fix)
 The grant page never sent the request (`if (data !== null) return;` always returned), sent `manager` instead of `allEmployees`, called a hook after an early return, and its checkboxes could not be unchecked. `PostGrant` received `AccessDecisionFormModel` but did not use it. Roles for GET/POST `access/grant/{id}` did not match the access request list. Now IT can only narrow the scope the manager approved, and both grant endpoints use DevelopTeam, UUGroup, UUAdmin.
 
