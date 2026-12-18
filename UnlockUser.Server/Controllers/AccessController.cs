@@ -232,7 +232,7 @@ public class AccessController(
     // and the approved scope (all the manager's employees, offices, schools) to the moderators catalog.
     // Then the Topdesk case is closed and the requester gets an email.
     [HttpPost("grant/{id}")]
-    [Authorize(Roles = "DevelopTeam,ITGroup")]
+    [Authorize(Roles = "DevelopTeam,ITGroup,UUGroup,UUAdmin")]
     public async Task<IActionResult> PostGrant(string id, AccessDecisionFormModel model)
     {
         try

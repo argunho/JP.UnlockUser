@@ -30,7 +30,7 @@ public class TopdeskController(
     #region GET
     // Get cases
     [HttpGet("cases")]
-    [Authorize(Roles = "DevelopTeam,ITGroup,KCGroup")]
+    [Authorize(Roles = "DevelopTeam,ITGroup,KCGroup,UUGroup,UUAdmin")]
     public async Task<IActionResult> GetCases()
     {
         try
@@ -140,7 +140,7 @@ public class TopdeskController(
     }
 
     [HttpGet("case/trail/{number:int}")]
-    [Authorize(Roles = "DevelopTeam,ITGroup")]
+    [Authorize(Roles = "DevelopTeam,ITGroup,UUGroup,UUAdmin")]
     public async Task<IActionResult> GetCaseTrail(int number)
     {
         try
@@ -305,7 +305,7 @@ public class TopdeskController(
         }
     }
 
-    [Authorize(Roles = "DevelopTeam,ITGroup")] // 2026-10-01
+    [Authorize(Roles = "DevelopTeam,ITGroup,UUGroup,UUAdmin")] // 2026-10-01
     [HttpPost("approve/case/permissions")] // 2026-10-01
     public async Task<IActionResult> PostApproveCase(CaseModel model)
     {
@@ -351,7 +351,7 @@ public class TopdeskController(
 
     #region PUT
     [HttpPut("case/{number:int}/reply")]
-    [Authorize(Roles = "DevelopTeam,ITGroup")]
+    [Authorize(Roles = "DevelopTeam,ITGroup,UUGroup,UUAdmin")]
     public async Task<IActionResult> UpdateCase(int number, CaseTrailFormModel model)
     {
         try
@@ -382,7 +382,7 @@ public class TopdeskController(
     #region DELETE
     [HttpDelete("case/{number}")]
     [HttpDelete("case/{number}/{close}")]
-    [Authorize(Roles = "DevelopTeam,ITGroup")]
+    [Authorize(Roles = "DevelopTeam,ITGroup,UUGroup,UUAdmin")]
     public async Task<IActionResult> DeleteCase(string number, bool close = false)
     {
         string lockKey = "delete_case";
@@ -421,7 +421,7 @@ public class TopdeskController(
     }
 
     [HttpDelete("case/new/{number}/{date}")]
-    [Authorize(Roles = "DevelopTeam,ITGroup,KCGroup")]
+    [Authorize(Roles = "DevelopTeam,ITGroup,KCGroup,UUGroup,UUAdmin")]
     public async Task<IActionResult> DeleteNewCase(string number, string date)
     {
         var currentDate = DateTime.Now;

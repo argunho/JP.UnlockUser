@@ -93,7 +93,7 @@ public class AuthenticationController(IADService provider, IConfiguration config
 
     //[HttpPost("login-as/kc-group")]
     [HttpPost("login-as/{username}")]
-    [Authorize(Roles = "ITGroup,DevelopTeam")]
+    [Authorize(Roles = "ITGroup,DevelopTeam,UUGroup,UUAdmin")]
     public async Task<IActionResult> LoginAs(string? username = null)
     {
         try
@@ -197,7 +197,7 @@ public class AuthenticationController(IADService provider, IConfiguration config
     // end
 
     [HttpPost("check/login")]
-    [Authorize(Roles = "ITGroup,DevelopTeam,Moderator")]
+    [Authorize(Roles = "ITGroup,DevelopTeam,Moderator,UUGroup,UUAdmin")]
     public async Task<IActionResult> CheckLogin([FromBody] LoginViewModel model)
     {
         try
@@ -255,7 +255,7 @@ public class AuthenticationController(IADService provider, IConfiguration config
     }
 
     [HttpDelete("logout/develop/mode")]
-    [Authorize(Roles = "DevelopTeam")]
+    [Authorize(Roles = "DevelopTeam,UUAdmin")]
     public async Task<IActionResult> LogoutDevelopMode()
     {
         try

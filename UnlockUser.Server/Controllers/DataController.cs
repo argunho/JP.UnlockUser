@@ -146,7 +146,7 @@ public class DataController(IHelpService helpService, ICredentialsService creden
     // start: <date>
     // Lists what is stored in IMemoryCache: key, type and number of items (not the data itself)
     [HttpGet("cache/keys")]
-    [Authorize(Roles = "DevelopTeam")]
+    [Authorize(Roles = "DevelopTeam,UUAdmin")]
     public IActionResult GetCacheKeys()
     {
         if (_cache is not MemoryCache memoryCache)
@@ -179,8 +179,8 @@ public class DataController(IHelpService helpService, ICredentialsService creden
     /// <param name="data"></param>
     /// <returns></returns>
     [HttpPost("upload/service/file")]
-    [Authorize(Roles = "Moderator, DevelopTeam")]
-    public async Task<IActionResult> UploadGoogleAccountData([FromForm] IFormFile file, [FromForm] string data)
+    [Authorize(Roles = "DevelopTeam,UUGroup,UUAdmin")]
+    public async Task<IActionResult> UploadGoogleAccountDataFile([FromForm] IFormFile file, [FromForm] string data)
     {
         try
         {
@@ -203,7 +203,7 @@ public class DataController(IHelpService helpService, ICredentialsService creden
         }
         catch (Exception ex)
         {
-            _logger.LogError($"{nameof(UploadGoogleAccountData)} error: {ex.Message}");
+            _logger.LogError($"{nameof(UploadGoogleAccountDataFile)} error: {ex.Message}");
             await _helpService.Error(ex);
         }
 
@@ -238,7 +238,7 @@ public class DataController(IHelpService helpService, ICredentialsService creden
     }
 
     [HttpPost("renew/cache/by/{key}")]
-    [Authorize(Roles = "DevelopTeam")]
+    [Authorize(Roles = "DevelopTeam,UUAdmin")]
     public async Task<IActionResult> RenewStoredByUsernames(string key)
     {
         try
@@ -276,7 +276,7 @@ public class DataController(IHelpService helpService, ICredentialsService creden
 
     #region DELETE
     [HttpDelete("cache/{key}")]
-    [Authorize(Roles = "DevelopTeam")]
+    [Authorize(Roles = "DevelopTeam,UUAdmin")]
     public async Task<IActionResult> DeleteCachedMinne(string key)
     {
         try

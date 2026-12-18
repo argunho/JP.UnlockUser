@@ -5,7 +5,7 @@ namespace UnlockUser.Server.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
-[Authorize(Roles = "DevelopTeam,Manager,Moderator")]
+[Authorize(Roles = "DevelopTeam,Manager,ITGroup,UUGroup,UUAdmin")]
 public class SendEmailController(ILocalMailService service, IHelpService helpService, ILocalFileService localFileService, ILogger<SendEmailController> logger) : ControllerBase
 {
     private readonly ILocalMailService _service = service;

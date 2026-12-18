@@ -8,7 +8,7 @@ namespace UnlockUser.Server.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
-[Authorize(Roles = "Moderator,ITGroup,DevelopTeam,KCGroup,IsManager")]
+[Authorize(Roles = "Moderator,ITGroup,DevelopTeam,KCGroup,IsManager,UUGroup,UUAdmin")]
 public class UserController(IADService provider, IConfiguration config, ILocalFileService localFileService, 
     IHelpService helpService, ILocalUserService localUserService, IMemoryCache memoryCahce,
     ICredentialsService credinalService, DashboardService dashboard, ILogger<UserController> logger) : ControllerBase
@@ -82,7 +82,7 @@ public class UserController(IADService provider, IConfiguration config, ILocalFi
     }
 
     [HttpGet("saved/{username}")]
-    [Authorize(Roles = "ITGroup,DevelopTeam")]
+    [Authorize(Roles = "ITGroup,DevelopTeam,UUGroup,UUAdmin")]
     public async Task<IActionResult> GetCachedUser(string username)
     {
         try
@@ -101,7 +101,7 @@ public class UserController(IADService provider, IConfiguration config, ILocalFi
 
     [HttpGet("by/{key}")]
     [HttpGet("by/{key}/search/{search:bool}")]
-    [Authorize(Roles = "ITGroup,DevelopTeam,KCGroup,Moderator,IsManager")]
+    [Authorize(Roles = "ITGroup,DevelopTeam,KCGroup,Moderator,IsManager,UUGroup,UUAdmin")]
     public async Task<IActionResult> GetUserByUsername(string key, bool search = false)
     {
         try
@@ -186,7 +186,7 @@ public class UserController(IADService provider, IConfiguration config, ILocalFi
     }
 
     [HttpGet("groups")]
-    [Authorize(Roles = "DevelopTeam,ITGroup")]
+    [Authorize(Roles = "DevelopTeam,ITGroup,UUGroup,UUAdmin")]
     public List<string?> GetGroups()
     {
         var groups = _config.GetSection("Groups").Get<List<GroupModel>>() ?? [];
@@ -241,7 +241,7 @@ public class UserController(IADService provider, IConfiguration config, ILocalFi
 
     #region PUT
     [HttpPut("unlock/{username}")] // Unlock user
-    [Authorize(Roles = "DevelopTeam,Moderator,ITGroup")]
+    [Authorize(Roles = "DevelopTeam,Moderator,ITGroup,UUGroup,UUAdmin")]
     [Authorize(Policy = "NotImpersonating")]
     public async Task<IActionResult> UnlockUser(string username)
     {

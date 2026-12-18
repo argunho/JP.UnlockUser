@@ -28,7 +28,7 @@ public class CatalogController(ILocalFileService localFileService, IHelpService 
     #region GET
     // Get stored  employees who have permission to manage employee passwords nby group name
     [HttpGet]
-    [Authorize(Roles = "DevelopTeam,ITGroup,KCGroup")]
+    [Authorize(Roles = "DevelopTeam,ITGroup,KCGroup,UUGroup,UUAdmin")]
     public async Task<IActionResult> GetUsersByGroupName()
     {
         try
@@ -41,7 +41,7 @@ public class CatalogController(ILocalFileService localFileService, IHelpService 
             var politicians = (await _localFileService.GetEncryptedFile<List<User>>("catalogs/politicians"))?.Select(s => new UserViewModel(s)).ToList() ?? [];
             var groups = _config.GetSection("Groups").Get<List<GroupModel>>()?.Select(s => s.Name).ToList();
             var schools = await SchoolsFromFile();
-            var roles = _credentials.IsUserInRole("DevelopTeam") ? _config.GetSection("Roles").Get<Dictionary<string, string>>() : null;
+            var roles = (_credentials.IsUserInRole("DevelopTeam") || _credentials.IsUserInRole("UUAdmin")) ? _config.GetSection("Roles").Get<Dictionary<string, string>>() : null;
 
             return Ok(new
             {
@@ -63,7 +63,7 @@ public class CatalogController(ILocalFileService localFileService, IHelpService 
 
     // Get groups
     [HttpGet("groups")]
-    [Authorize(Roles = "DevelopTeam,ITGroup")]
+    [Authorize(Roles = "DevelopTeam,ITGroup,UUGroup,UUAdmin")]
     public async Task<IActionResult> GetGroups()
     {
         var groups = _config.GetSection("Groups").Get<List<GroupModel>>()?.Select(s => s.Name).ToList();
@@ -72,7 +72,7 @@ public class CatalogController(ILocalFileService localFileService, IHelpService 
 
     // Get schools
     [HttpGet("schools")]
-    [Authorize(Roles = "DevelopTeam,ITGroup")]
+    [Authorize(Roles = "DevelopTeam,ITGroup,UUGroup,UUAdmin")]
     public async Task<IActionResult> GetSchools()
     {
         var schools = await SchoolsFromFile();
@@ -85,7 +85,7 @@ public class CatalogController(ILocalFileService localFileService, IHelpService 
 
     // Get statistics
     [HttpGet("statistics")]
-    [Authorize(Roles = "DevelopTeam")]
+    [Authorize(Roles = "DevelopTeam,UUAdmin")]
     public async Task<IActionResult> GetStatistics()
     {
         try
@@ -119,7 +119,7 @@ public class CatalogController(ILocalFileService localFileService, IHelpService 
             return Ok(new
             {
                 list,
-                removable = IsUserInRole("DevelopTeam"),
+                removable = IsUserInRole("DevelopTeam") || IsUserInRole("UUAdmin"),
                 secondaryLabel = $"Byten lösenord: {passwordChange}, Upplåst konto: {unlockedAccount}"
             });
         }
@@ -131,7 +131,7 @@ public class CatalogController(ILocalFileService localFileService, IHelpService 
 
     // Get all logs history files
     [HttpGet("histories")]
-    [Authorize(Roles = "DevelopTeam,ITGroup")]
+    [Authorize(Roles = "DevelopTeam,ITGroup,UUGroup,UUAdmin")]
     public async Task<IActionResult> GetTextFiles()
     {
         try
@@ -162,7 +162,7 @@ public class CatalogController(ILocalFileService localFileService, IHelpService 
 
     // Download history log file by id
     [HttpGet("history/{id}")]
-    [Authorize(Roles = "DevelopTeam,ITGroup")]
+    [Authorize(Roles = "DevelopTeam,ITGroup,UUGroup,UUAdmin")]
     public async Task<IActionResult> GetHistoryFileById(string id)
     {
         var histories = await _localFileService.GetEncryptedFile<List<FileViewModel>>("catalogs/histories");
@@ -182,7 +182,7 @@ public class CatalogController(ILocalFileService localFileService, IHelpService 
 
     // Download history file
     [HttpGet("history/download/by/{id}")]
-    [Authorize(Roles = "DevelopTeam,ITGroup")]
+    [Authorize(Roles = "DevelopTeam,ITGroup,UUGroup,UUAdmin")]
     public async Task<IActionResult> DownloadFile(string id)
     {
         var items = await _localFileService.GetEncryptedFile<List<FileViewModel>>("catalogs/histories");
@@ -238,7 +238,7 @@ public class CatalogController(ILocalFileService localFileService, IHelpService 
 
     #region POST
     [HttpPost("renew/saved")]
-    [Authorize(Roles = "DevelopTeam,ITGroup")]
+    [Authorize(Roles = "DevelopTeam,ITGroup,UUGroup,UUAdmin")]
     public async Task<IActionResult> RenewSavedEmployeesList()
     {
         try
@@ -255,7 +255,7 @@ public class CatalogController(ILocalFileService localFileService, IHelpService 
     }
 
     [HttpPost("school")]
-    [Authorize(Roles = "DevelopTeam,ITGroup")]
+    [Authorize(Roles = "DevelopTeam,ITGroup,UUGroup,UUAdmin")]
     public async Task<IActionResult> PostSchool(School school)
     {
         string casheKey = "school_uppgrade";
@@ -290,7 +290,7 @@ public class CatalogController(ILocalFileService localFileService, IHelpService 
 
     #region DELETE
     [HttpDelete("school/{name}")]
-    [Authorize(Roles = "DevelopTeam,ITGroup")]
+    [Authorize(Roles = "DevelopTeam,ITGroup,UUGroup,UUAdmin")]
     public async Task<IActionResult> DeleteSchool(string name)
     {
         string casheKey = "school_removing";
@@ -317,7 +317,7 @@ public class CatalogController(ILocalFileService localFileService, IHelpService 
     }
 
     [HttpDelete("history/{date}")]
-    [Authorize(Roles = "DevelopTeam,ITGroup")]
+    [Authorize(Roles = "DevelopTeam,ITGroup,UUGroup,UUAdmin")]
     public async Task<IActionResult> DeleteHistory(string date)
     {
         string casheKey = "history_removing";
@@ -351,7 +351,7 @@ public class CatalogController(ILocalFileService localFileService, IHelpService 
     }
 
     [HttpDelete("statistics/{year}")]
-    [Authorize(Roles = "DevelopTeam,ITGroup")]
+    [Authorize(Roles = "DevelopTeam,ITGroup,UUGroup,UUAdmin")]
     public async Task<IActionResult> DeleteStatistics(string year)
     {
         string casheKey = "statistics_removing";

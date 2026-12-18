@@ -6,7 +6,7 @@ namespace UnlockUser.Server.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
-[Authorize(Roles = "DevelopTeam,ITGroup")]
+[Authorize(Roles = "DevelopTeam,ITGroup,UUGroup,UUAdmin")]
 public class PermissionsController(ILocalFileService localFileService, IHelpService helpService,
     IRefreshLockService lockService, ICredentialsService credentials,
     IMemoryCache memoryCache, ILogger<PermissionsController> logger) : ControllerBase
