@@ -259,12 +259,14 @@ const AppRoutes = () => [
         errorElement: <ErrorView />,
         loader: loaderById("topdesk/case/trail")
       },
+      // start: 2026-12-18 - list only access request cases (with AccessRequestId)
       {
-        path: 'cases/access/requests/',
-        element: <CasePage />,
+        path: 'cases/access/requests',
+        element: <Catalog label="Behörighetsansökningar" api="topdesk/case" modal={true} actions={true} />,
         errorElement: <ErrorView />,
-        loader: loaderById("access/requests")
+        loader: loader("topdesk/cases/requests")
       },
+      // end
       // start: 2026-12-07 - add the permissions approved in an access request
       {
         path: 'cases/access/request/:id',

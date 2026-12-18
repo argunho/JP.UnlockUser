@@ -28,116 +28,17 @@ public class TopdeskController(
     private readonly ILogger<TopdeskController> _logger = logger;
 
     #region GET
+    // start: 2026-12-18 - split cases (without AccessRequestId) and access request cases (with AccessRequestId)
     // Get cases
     [HttpGet("cases")]
     [Authorize(Roles = "DevelopTeam,ITGroup,KCGroup,UUGroup,UUAdmin")]
-    public async Task<IActionResult> GetCases()
-    {
-        try
-        {
-            Dictionary<string, CaseCatalogModel> cases =
-                await _localFile.GetEncryptedFile<Dictionary<string, CaseCatalogModel>>("catalogs/cases") ?? [];
-            if (cases == null || cases?.Count == 0)
-                return Ok();
+    public async Task<IActionResult> GetCases() => await GetCaseList(false);
 
-            string cacheKey = "cases_checked";
-            _cache.TryGetValue(cacheKey, out bool isChecked);
-
-            // Check cases
-            if (!isChecked)
-            {
-                string lockKey = "check_cases";
-                if (_lockService.TryStart(lockKey, out var waitTask))
-                {
-                    try
-                    {
-                        var caseNumbersToRemove = new List<string>();
-
-                        foreach (var @case in cases)
-                        {
-                            var caseNumber = @case.Key;
-                            var res = await _topdesk.GetData<Dictionary<string, object>>($"incidents/number/{caseNumber}");
-                            if (res == null || !res.TryGetValue("processingStatus", out dynamic? status)
-                                || (string.Equals(status.name.ToString(), "Slutförd", StringComparison.OrdinalIgnoreCase)
-                                || string.Equals(status.name.ToString(), "Stängd", StringComparison.OrdinalIgnoreCase)))
-                            {
-                                caseNumbersToRemove.Add(caseNumber);
-                            }
-                        }
-
-                        if (caseNumbersToRemove.Count > 0)
-                        {
-                            foreach (var caseNumber in caseNumbersToRemove)
-                            {
-                                cases.Remove(caseNumber);
-                            }
-                            await _localFile.EncrypteToFile(cases, "catalogs/cases");
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        await _help.Error(ex, nameof(GetCases));
-                    }
-                    finally
-                    {
-                        _lockService.Finish(lockKey);
-                    }
-                }
-
-                _cache.Set(cacheKey,
-                    true,
-                    new MemoryCacheEntryOptions
-                    {
-                        SlidingExpiration = TimeSpan.FromMinutes(5),
-                        AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10)
-                    });
-
-                if (cases == null || cases?.Count == 0)
-                    return Ok();
-            }
-
-            // start: 2026-12-07 - link access request cases created before AccessRequestId existed
-            if (cases!.Values.Any(x => x.AccessRequestId == null))
-            {
-                var requests = await _localFile.GetEncryptedFile<Dictionary<string, AccessRequestModel>>("catalogs/access-requests") ?? [];
-                bool linked = false;
-                foreach (var @case in cases.Where(x => x.Value.AccessRequestId == null))
-                {
-                    var request = requests.Values.FirstOrDefault(x => string.Equals(x.CaseNumber, @case.Key, StringComparison.OrdinalIgnoreCase));
-                    if (request == null)
-                        continue;
-
-                    @case.Value.AccessRequestId = request.Id;
-                    linked = true;
-                }
-
-                if (linked)
-                    await _localFile.EncrypteToFile(cases, "catalogs/cases");
-            }
-            // end
-
-            List<CaseViewModel> list = [.. cases?.Select(s => new CaseViewModel {
-                Id = s.Key, // 2026-10-01
-                Primary = s.Value.AccessRequestId != null ? $"Behörighetsansökan – ärende nummer: {s.Key}" : $"Ärende nummer: {s.Key}", // 2026-12-07
-                Secondary = s.Value.Date.ToString("g"),
-                Hidden = $"<h3>{s.Value.Title}</h3><br/>{s.Value.Text}",
-                HasActions = s.Value.Employees?.Count > 0,
-                OlderThan = (int)(DateTime.Now - s.Value.Date).TotalMinutes,
-                AccessRequestId = s.Value.AccessRequestId // 2026-12-07
-            })!];
-
-
-            return Ok(new
-            {
-                list = _credentials.GetClaim("openAccess") != null ? list : [.. list.Where(x => x.HasActions == true)],
-                removable = _credentials.GetClaim("openAccess") != null
-            });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(await Error(ex, nameof(GetCases)));
-        }
-    }
+    // Get access request cases
+    [HttpGet("cases/requests")]
+    [Authorize(Roles = "DevelopTeam,UUGroup,UUAdmin")]
+    public async Task<IActionResult> GetAccessRequestCases() => await GetCaseList(true);
+    
 
     [HttpGet("case/trail/{number:int}")]
     [Authorize(Roles = "DevelopTeam,ITGroup,UUGroup,UUAdmin")]
@@ -433,6 +334,19 @@ public class TopdeskController(
     #endregion
 
     #region Helpers
+    private List<CaseViewModel> Cases(Dictionary<string, CaseCatalogModel> cases)
+    {
+        return [.. cases?.Select(s => new CaseViewModel {
+                Id = s.Key, // 2026-10-01
+                Primary = s.Value.AccessRequestId != null ? $"Behörighetsansökan – ärende nummer: {s.Key}" : $"Ärende nummer: {s.Key}", // 2026-12-07
+                Secondary = s.Value.Date.ToString("g"),
+                Hidden = $"<h3>{s.Value.Title}</h3><br/>{s.Value.Text}",
+                HasActions = s.Value.Employees?.Count > 0,
+                OlderThan = (int)(DateTime.Now - s.Value.Date).TotalMinutes,
+                AccessRequestId = s.Value.AccessRequestId // 2026-12-07
+            })!];
+    }
+
     private async Task SaveCase(Dictionary<string, object> res, CaseCatalogModel model)
     {
         try
@@ -454,12 +368,6 @@ public class TopdeskController(
         }
     }
 
-    private async Task<object> Error(Exception ex, string name)
-    {
-        _logger.LogError("Something went wrong. Error: => {0}. Function: {1}", ex.Message, name);
-        return await _help.Error(ex);
-    }
-    
     private async Task CloseCase(string number)
     {
         _ = Task.Run(async () =>
@@ -474,5 +382,112 @@ public class TopdeskController(
             await _topdesk.SendData(status, $"incidents/number/{number}", "Put");
         });
     }
+    
+    // start: 2026-12-18 - 
+    private async Task<IActionResult> GetCaseList(bool onlyRequests)
+    {
+        try
+        {
+            Dictionary<string, CaseCatalogModel> cases =
+                await _localFile.GetEncryptedFile<Dictionary<string, CaseCatalogModel>>("catalogs/cases") ?? [];
+            if (cases == null || cases?.Count == 0)
+                return Ok();
+
+            string cacheKey = "cases_checked";
+            _cache.TryGetValue(cacheKey, out bool isChecked);
+
+            // Check cases
+            if (!isChecked)
+            {
+                string lockKey = "check_cases";
+                if (_lockService.TryStart(lockKey, out var waitTask))
+                {
+                    try
+                    {
+                        var caseNumbersToRemove = new List<string>();
+
+                        foreach (var @case in cases)
+                        {
+                            var caseNumber = @case.Key;
+                            var res = await _topdesk.GetData<Dictionary<string, object>>($"incidents/number/{caseNumber}");
+                            if (res == null || !res.TryGetValue("processingStatus", out dynamic? status)
+                                || (string.Equals(status.name.ToString(), "Slutförd", StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(status.name.ToString(), "Stängd", StringComparison.OrdinalIgnoreCase)))
+                            {
+                                caseNumbersToRemove.Add(caseNumber);
+                            }
+                        }
+
+                        if (caseNumbersToRemove.Count > 0)
+                        {
+                            foreach (var caseNumber in caseNumbersToRemove)
+                            {
+                                cases.Remove(caseNumber);
+                            }
+                            await _localFile.EncrypteToFile(cases, "catalogs/cases");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        await _help.Error(ex, nameof(GetCases));
+                    }
+                    finally
+                    {
+                        _lockService.Finish(lockKey);
+                    }
+                }
+
+                _cache.Set(cacheKey,
+                    true,
+                    new MemoryCacheEntryOptions
+                    {
+                        SlidingExpiration = TimeSpan.FromMinutes(5),
+                        AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10)
+                    });
+
+                if (cases == null || cases?.Count == 0)
+                    return Ok();
+            }
+
+            // start: 2026-12-07 - link access request cases created before AccessRequestId existed
+            if (cases!.Values.Any(x => x.AccessRequestId == null))
+            {
+                var requests = await _localFile.GetEncryptedFile<Dictionary<string, AccessRequestModel>>("catalogs/access-requests") ?? [];
+                bool linked = false;
+                foreach (var @case in cases.Where(x => x.Value.AccessRequestId == null))
+                {
+                    var request = requests.Values.FirstOrDefault(x => string.Equals(x.CaseNumber, @case.Key, StringComparison.OrdinalIgnoreCase));
+                    if (request == null)
+                        continue;
+
+                    @case.Value.AccessRequestId = request.Id;
+                    linked = true;
+                }
+
+                if (linked)
+                    await _localFile.EncrypteToFile(cases, "catalogs/cases");
+            }
+            // end
+
+            List<CaseViewModel> list = [.. Cases(cases).Where(x => (x.AccessRequestId != null) == onlyRequests)]; // 2026-12-18
+
+            return Ok(new
+            {
+                list = _credentials.GetClaim("openAccess") != null ? list : [.. list.Where(x => x.HasActions == true)],
+                removable = _credentials.GetClaim("openAccess") != null
+            });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(await Error(ex, nameof(GetCases)));
+        }
+    }
+
+    private async Task<object> Error(Exception ex, string name)
+    {
+        _logger.LogError("Something went wrong. Error: => {0}. Function: {1}", ex.Message, name);
+        return await _help.Error(ex);
+    }
+    
     #endregion
 }

@@ -1,5 +1,12 @@
 # UnlockUser
 
+## 2026-12-18 (Topdesk cases split)
+The `topdesk/cases` page showed access request cases together with ordinary cases, and `topdesk/cases/requests` was the same endpoint (all cases, also for ITGroup/KCGroup). Now `cases` returns only cases without `AccessRequestId`, and `cases/requests` returns only cases with `AccessRequestId`, for the roles DevelopTeam, UUGroup and UUAdmin. The requests route now shows the list with `Catalog` instead of `CasePage` (which shows the trail of one case).
+
+- UnlockUser.Server/Controllers/TopdeskController.cs:31-43 — modified: `GetCases()` and new `GetAccessRequestCases()` call the shared private `GetCaseList(bool onlyRequests)`
+- UnlockUser.Server/Controllers/TopdeskController.cs:128 — modified: list filtered by `AccessRequestId`
+- unlockuser.client/src/routes/AppRoutes.jsx:262-269 — modified: route `cases/access/requests` uses `Catalog` + `loader("topdesk/cases/requests")`, trailing slash removed
+
 ## 2026-12-18 11:10
 User profile search: the result message was shown twice, `fetchData` was not passed (search through the server crashed), and closing the server message navigated back. A user found through the server comes as `{ user, collections }`, so the name and the group in the result were empty; the user object is now taken out of the answer. The name in the texts falls back to the username, and an empty group is shown as an empty text instead of "null".
 
