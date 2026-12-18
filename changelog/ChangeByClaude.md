@@ -1,5 +1,20 @@
 # UnlockUser
 
+## 2026-12-18 11:10
+User profile search: the result message was shown twice, `fetchData` was not passed (search through the server crashed), and closing the server message navigated back. A user found through the server comes as `{ user, collections }`, so the name and the group in the result were empty; the user object is now taken out of the answer. The name in the texts falls back to the username, and an empty group is shown as an empty text instead of "null".
+
+- unlockuser.client/src/components/forms/SearchBlock.jsx:1,14-15 — modified: `use` and `FetchContext` imported; deleted: `useNavigate`
+- unlockuser.client/src/components/forms/SearchBlock.jsx:23-25 — modified: `replace` handles null
+- unlockuser.client/src/components/forms/SearchBlock.jsx:31-43 — modified: `fetchData` from the context instead of props, `showRequest`, `name` with username fallback
+- unlockuser.client/src/components/forms/SearchBlock.jsx:106-110 — added: user taken out of `{ user, collections }`
+- unlockuser.client/src/components/forms/SearchBlock.jsx:200,209,212 — modified: message once, server message closes without navigating back and is hidden while RequestForm is shown
+
+## 2026-12-18 11:07
+User profile: the page crashed with "JSON.parse: expected ',' or '}'". The texts were turned into JSON and back, and the inserted `style="color: red"` broke the JSON. The name and the group are now put into the texts directly. The group in the message is taken from the checked user, because the `checked` state is not updated yet at that moment.
+
+- unlockuser.client/src/components/forms/SearchBlock.jsx:30-36 — modified: messages with the name without JSON
+- unlockuser.client/src/components/forms/SearchBlock.jsx:79 — modified: group in the message without JSON
+
 ## 2026-12-17 21:23
 Access request form: after the form was moved to RequestForm.jsx the project did not compile (the component imported itself) and the form used variables that stayed in RequestAccess.jsx. The state and the logic are now in RequestForm.jsx, so the form works on any page without props. RequestAccess.jsx only shows the text and the form.
 

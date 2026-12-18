@@ -213,7 +213,7 @@ function Home() {
             // end
             else if (gn === "overview") {
                 if (byOffice)
-                    res = accounts?.filter(x => x?.office?.toLowerCase().includes(key));
+                    res = accounts?.filter(x => x?.office?.toLowerCase().startsWith(key));
                 else
                     res = accounts?.filter(x => matchesKey(x, { checkUsernameOnMatch: true })); // 2026-09-22
             } else {

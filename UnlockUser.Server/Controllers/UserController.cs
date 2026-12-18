@@ -1,6 +1,4 @@
-﻿using Google.Apis.Admin.Directory.directory_v1.Data;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.DataProtection.KeyManagement;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
 using System.DirectoryServices;

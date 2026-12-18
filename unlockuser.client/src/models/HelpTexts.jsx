@@ -35,3 +35,38 @@ export const PasswordTips = (length) => [
             `${(length === 12) ? "* Minst en specialtecken, exempelvis !@?$&#^%*-,;._" : "* Ingen specialtecken"}`
     }
 ]
+
+export const Messages = {
+    info: {
+        color: "info",
+        msg: `Sök efter en anställd eller student för att kontrollera om {name} har behörighet att ändra den valda personens lösenord.`
+    },
+    success: {
+        color: "success",
+        msg: "{name} har behörighet att ändra lösenord  till den valda personen."
+    },
+    forbid: {
+        color: "warning",
+        msg: "Administratörer får inte ändra lösenord för andra administratörer."
+    },
+    warning: {
+        color: "warning",
+        msg: "{name} saknar behörigheter att ändra lösenord till den valda personen."
+    },
+    error: {
+        color: "warning",
+        msg: "{name} tillhör inte gruppen {group} för lösenordshantering."
+    },
+    none: {
+        color: "warning",
+        msg: "Den valda personen hittades inte."
+    },
+    same: {
+        color: "warning",
+        msg: "Den valda personen och {name}, samma personen."
+    },
+    noPermission: {
+        color: "disabled",
+        msg: "{name} saknar behörighet att ändra lösenord för någon annan person."
+    }
+}

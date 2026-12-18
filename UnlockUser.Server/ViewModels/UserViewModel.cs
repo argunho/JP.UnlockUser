@@ -9,6 +9,7 @@ public class UserViewModel : User
     public string? Primary => DisplayName;
     public string? Secondary => GetSecondary();
     public string? SecondaryKey => Office;
+    public bool IsModerator => Permissions != null && Permissions?.Groups?.Count > 0;
 
     public UserViewModel(User user)
     {
