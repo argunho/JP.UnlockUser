@@ -59,7 +59,7 @@ function AccessGrant() {
 
         if (data !== null) return;
         
-        const success = await fetchData({ api: `access/grant/${id}`, method: "post", action: "success" });
+        const success = await fetchData({ api: `access/grant/${id}`, method: "post", data: data, action: "success" });
         if (success) setRequest(prev => ({ ...prev, grantedDate: new Date().toISOString() }));
 
     }

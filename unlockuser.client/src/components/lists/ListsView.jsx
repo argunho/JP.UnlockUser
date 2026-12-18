@@ -5,16 +5,20 @@ import {
   List, ListItem, IconButton, ListItemText, Typography,
   ListItemAvatar, Avatar, Checkbox
 } from '@mui/material';
-import { WysiwygSharp, ArrowForward, EditNote } from '@mui/icons-material';
+import { WysiwygSharp, ArrowForward, EditNote, VerifiedUser } from '@mui/icons-material';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 // Components
 import ListPanel from './ListPanel';
 
+// Functions
+import { Claim } from './../../functions/DecodedToken';
+
 
 function ListsView({ list, grouped, group, multiple }) {
 
   const [selected, setSelected] = useState([]);
+  const visible = Claim("openAccess") != null;
 
   const navigate = useNavigate();
   const loc = useLocation()
@@ -85,6 +89,7 @@ function ListsView({ list, grouped, group, multiple }) {
               secondaryAction={
                 <div className="d-row jc-start ai-center">
                   {item?.isLocked && <span className="unlock-span locked-account">Kontot är låst</span>}
+                  {item.isModerator && visible && <VerifiedUser fontSize="small" color="success" sx={{ mr: 2}} />}
                   <IconButton onClick={() => onClick(item)}>
                     {group === "overview" ? <ArrowForward /> : <EditNote />}
                   </IconButton>
@@ -104,6 +109,7 @@ function ListsView({ list, grouped, group, multiple }) {
                   />
                   : <Avatar sx={{ backgroundColor: "transparent !important" }}>
                     <WysiwygSharp color="success" />
+
                   </Avatar>}
               </ListItemAvatar>
 

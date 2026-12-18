@@ -299,9 +299,6 @@ public class AuthenticationController(IADService provider, IConfiguration config
             if (validation != null)
                 return Ok(validation);
 
-            var permissionGroups = _config.GetSection("Groups").Get<List<GroupModel>>();
-            var groups = string.Join(",", permissionGroups!.Select(x => x.Name));
-
             // start: 2026-10-19
             // Credentials above belong to the developer; switch to the selected moderator only in develop mode
             // and only for members of the developer group. model.Username stays the developer's, so the
@@ -311,10 +308,9 @@ public class AuthenticationController(IADService provider, IConfiguration config
             // KC login has no target user: the developer keeps their own profile but gets only the KC role
             bool kcLogin = developMode && string.Equals(model.LoginAs, "kc", StringComparison.OrdinalIgnoreCase);
             if (developMode && (kcLogin || !string.IsNullOrEmpty(model.Moderator)))
-            // end
             {
                 var developer = _provider.FindUser(model.Username);
-                if (developer == null || !_provider.GetUserGroups(developer).Contains("Azure-Utvecklare Test", StringComparer.OrdinalIgnoreCase))
+                if (developer == null || !_provider.GetUserGroups(developer).Contains("APP-UnlockUser-Admin", StringComparer.OrdinalIgnoreCase))
                     return Ok(_helpService.Warning("Åtkomst nekad! Behörighet saknas."));
 
                 impersonating = developer.Name;
@@ -326,97 +322,90 @@ public class AuthenticationController(IADService provider, IConfiguration config
             if (authorizedUser == null)
                 return NotFound(_helpService.NotFound("Användaren"));
 
-            List<Claim> claims = [];
-            bool openAccess = false;
-            bool limitedAccess = false;
+            List<Claim> claims = AuthClaims(authorizedUser, kcLogin);
+            bool hasAccess = false;
 
             var userGroups = _provider.GetUserGroups(authorizedUser);
             HashSet<string> roles = [];
 
-            void OpenAccess()
-            {
-                roles.Add("ITGroup");
-                claims.Add(new("OpenAccess", "ok"));
-                openAccess = true;
-            }
+            bool isUnathorized = false;
 
-            // start: 2026-12-17 14:00
-            // The Impersonating role blocks password changes and unlocking (policy NotImpersonating)
             if (kcLogin)
             {
+                // start: 2026-12-17 14:00
+                // The Impersonating role blocks password changes and unlocking (policy NotImpersonating)
                 roles.Add("KCGroup");
                 roles.Add("Impersonating");
                 claims.Add(new("LimitedAccess", "ok"));
-                limitedAccess = true;
+                hasAccess = true;
             }
-            else if (userGroups.Contains("Azure-Utvecklare Test", StringComparer.OrdinalIgnoreCase))
-            // end
+            else
             {
-                roles.Add("DevelopTeam");
-                if (string.IsNullOrEmpty(impersonating))
-                    claims.Add(new("DevelopAccess", "ok"));
-                OpenAccess();
+                var rolesByGroup = _config.GetSection("RolesByGroup").Get<Dictionary<string, string>>() ?? [];
+                var accesses = _config.GetSection("Access").Get<Dictionary<string, string>>() ?? [];
+                foreach (var dic in rolesByGroup)
+                {
+                    if (userGroups.Contains(dic.Key, StringComparer.OrdinalIgnoreCase))
+                    {
+                        roles.Add(dic.Value);
+                        if (accesses.TryGetValue(dic.Value, out string? access))
+                        {
+                            claims.Add(new(access, "ok"));
+                            hasAccess = true;
+                        }
+                    }
+                }
+
+                if (roles.Count == 0)
+                {
+                    roles.Add("Unauthorized");
+                    isUnathorized = true;
+                }
             }
-            else if (userGroups.Contains("TEIS IT avdelning", StringComparer.OrdinalIgnoreCase))
-                OpenAccess();
-            else if (userGroups.Contains("TEIS Kontaktcenter", StringComparer.OrdinalIgnoreCase))
-            {
-                roles.Add("KCGroup");
-                claims.Add(new("LimitedAccess", "ok"));
-                limitedAccess = true;
-            }
 
-            permissionGroups?.RemoveAll(x => kcLogin || !userGroups.Contains(x.Permission!)); // 2026-12-17 14:00
-            permissionGroups ??= [];
-
-            var managers = await _localFileService.GetEncryptedFile<List<User>>("catalogs/managers");
-            var currentManager = managers?.FirstOrDefault(x => x.Username != null && x.Username.Equals(authorizedUser?.Name.ToString(), StringComparison.OrdinalIgnoreCase));
-            if (currentManager != null && !kcLogin) // 2026-12-17 14:00
-                roles.Add("IsManager");
-
-            // Failed! Permission missed
-            bool isUnathorized = false;
-            if (permissionGroups.Count == 0 && roles.Count == 0)
-            {
-                isUnathorized = true;
-                roles.Add("Unauthorized");
-                //return Ok(_helpService.Warning("Åtkomst nekad! Behörighet saknas."));
-            }
-            else if (permissionGroups.Count > 0)
-                roles.Add("Moderator");
-
-            var moderators = await _localFileService.GetEncryptedFile<List<User>>("catalogs/moderators");
-            var currentModerator = kcLogin ? null : moderators?.FirstOrDefault(x => x.Username != null && x.Username.Equals(authorizedUser?.Name.ToString(), StringComparison.OrdinalIgnoreCase)); // 2026-12-17 14:00
-
-            // Get employees lis by user permissions groups 
-            if (openAccess || limitedAccess)
-                await _dashboardService.GetCachedGroupsUsers();
-            else if (authorizedUser != null && !isUnathorized)
-                await _dashboardService.StoreUsersByGroup(authorizedUser?.Name!.ToString(), currentModerator?.Permissions?.Groups);
-
-            claims.Add(new("Email", authorizedUser.EmailAddress));
-            claims.Add(new("DisplayName", kcLogin ? "Kontaktcenter" : authorizedUser.DisplayName)); // 2026-12-17 14:00
-            claims.Add(new("Username", authorizedUser.Name!));
-            claims.Add(new("Manager", authorizedUser.Manager));
-            claims.Add(new("Office", authorizedUser.Office));
-            claims.Add(new("Department", authorizedUser.Department));
-            claims.Add(new("Groups", groups));
-            claims.Add(new("Permissions", string.Join(',', currentModerator?.Permissions?.Groups ?? [])));
+            AuthViewModel? authModel;
             claims.Add(new("Roles", string.Join(",", roles)));
 
-            // Save hashed credentials in session to validate user on other requests
-            if (_session != null)
+            if(!isUnathorized)
             {
-                byte[] protectedPassword = DpapiProtector.Protect(model.Password!);
-                _session.Set("adminPassword", protectedPassword);
-                _session.SetString("adminUsername", model.Username);
+                var permissionGroups = _config.GetSection("Groups").Get<List<GroupModel>>();
+                var groups = string.Join(",", permissionGroups!.Select(x => x.Name));
+                permissionGroups?.RemoveAll(x => kcLogin || !userGroups.Contains(x.Permission!)); // 2026-12-17 14:00
+                permissionGroups ??= [];
+
+                var managers = await _localFileService.GetEncryptedFile<List<User>>("catalogs/managers");
+                var currentManager = managers?.FirstOrDefault(x => x.Username != null && x.Username.Equals(authorizedUser?.Name.ToString(), StringComparison.OrdinalIgnoreCase));
+                if (currentManager != null && !kcLogin) // 2026-12-17 14:00
+                    roles.Add("IsManager");
+
+                var moderators = await _localFileService.GetEncryptedFile<List<User>>("catalogs/moderators");
+                var currentModerator = kcLogin ? null : moderators?.FirstOrDefault(x => x.Username != null && x.Username.Equals(authorizedUser?.Name.ToString(), StringComparison.OrdinalIgnoreCase)); // 2026-12-17 14:00
+
+                // Get employees lis by user permissions groups 
+                if (hasAccess)
+                    await _dashboardService.GetCachedGroupsUsers();
+                else
+                    await _dashboardService.StoreUsersByGroup(authorizedUser?.Name!.ToString(), currentModerator?.Permissions?.Groups);
+
+
+
+                // Save hashed credentials in session to validate user on other requests
+                if (_session != null)
+                {
+                    byte[] protectedPassword = DpapiProtector.Protect(model.Password!);
+                    _session.Set("adminPassword", protectedPassword);
+                    _session.SetString("adminUsername", model.Username);
+                }
+
+                claims.Add(new("Groups", groups));
+                claims.Add(new("Permissions", string.Join(',', currentModerator?.Permissions?.Groups ?? []))); 
+                authModel = ConfigureAuthModel(claims, [.. roles], permissionGroups?.FirstOrDefault()?.Name);
             }
-
-            var authModel = ConfigureAuthModel(claims, [.. roles], (isUnathorized ? "None" : permissionGroups?.FirstOrDefault()?.Name!));
-
+            else
+                authModel = ConfigureAuthModel(claims, [.. roles], "None");
 
             _logger.LogInformation("Autentisering utförd vid: {time}. User: {username}. Department: {department}. Office: {office}.",
-            DateTime.Now.ToString("g"), model.Username, authorizedUser.Department, authorizedUser.Office);
+            DateTime.Now.ToString("g"), model.Username, authorizedUser!.Department, authorizedUser.Office);
 
             // If the logged user is found, create Jwt Token to get all other information and to get access to other functions
             return Ok(authModel);
@@ -426,6 +415,19 @@ public class AuthenticationController(IADService provider, IConfiguration config
             _logger.LogError("Autentisering misslyckades. Fel: {error}", ex.Message);
             return BadRequest(await _helpService.Error(ex));
         }
+    }
+
+    private List<Claim> AuthClaims(UserPrincipalExtension user, bool impersonating)
+    {
+        List<Claim> claims = [];
+        claims.Add(new("Email", user.EmailAddress));
+        claims.Add(new("Username", user.Name!));
+        claims.Add(new("Manager", user.Manager));
+        claims.Add(new("Office", user.Office));
+        claims.Add(new("Department", user.Department));
+        claims.Add(new("DisplayName", impersonating ? "Kontaktcenter" : user.DisplayName)); // 2026-12-17 14:00
+
+        return claims;
     }
 
     private object? Validation(LoginViewModel model)

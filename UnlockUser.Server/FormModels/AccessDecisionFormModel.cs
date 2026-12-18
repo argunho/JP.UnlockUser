@@ -12,8 +12,6 @@ public class AccessDecisionFormModel
     // Personal: all the manager's employees and/or a list of offices
     public bool AllEmployees { get; set; }
     public List<string> Offices { get; set; } = [];
-    // Studenter: chosen schools
-    public List<string> Schools { get; set; } = [];
-    // end
+    public List<string> Schools { get; set; } = []; // Studenter: chosen schools
 }
 // end

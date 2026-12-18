@@ -259,9 +259,15 @@ const AppRoutes = () => [
         errorElement: <ErrorView />,
         loader: loaderById("topdesk/case/trail")
       },
+      {
+        path: 'cases/access/requests/',
+        element: <CasePage />,
+        errorElement: <ErrorView />,
+        loader: loaderById("access/requests")
+      },
       // start: 2026-12-07 - add the permissions approved in an access request
       {
-        path: 'cases/access/:id',
+        path: 'cases/access/request/:id',
         element: <AccessGrant />,
         errorElement: <ErrorView />,
         loader: loaderById("access/grant")

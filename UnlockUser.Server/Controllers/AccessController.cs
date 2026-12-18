@@ -89,10 +89,17 @@ public class AccessController(
         }
     }
 
+    [HttpGet]
+    [Authorize(Roles = "DevelopTeam,UUGroup")]
+    public async Task<IActionResult> Requests()
+    {
+        return Ok();
+    }
+
     // start: 2026-12-07
     // Request data for the grant page (opened from the access request case in the Topdesk case list)
     [HttpGet("grant/{id}")]
-    [Authorize(Roles = "DevelopTeam,ITGroup")]
+    [Authorize(Roles = "DevelopTeam,UUGroup")]
     public async Task<IActionResult> GetGrant(string id)
     {
         try
@@ -226,7 +233,7 @@ public class AccessController(
     // Then the Topdesk case is closed and the requester gets an email.
     [HttpPost("grant/{id}")]
     [Authorize(Roles = "DevelopTeam,ITGroup")]
-    public async Task<IActionResult> PostGrant(string id)
+    public async Task<IActionResult> PostGrant(string id, AccessDecisionFormModel model)
     {
         try
         {

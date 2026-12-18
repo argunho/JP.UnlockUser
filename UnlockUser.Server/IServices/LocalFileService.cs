@@ -5,26 +5,24 @@ using System.Text;
 
 namespace UnlockUser.Server.IServices;
 
-public class LocalFileService(IConfiguration config, IWebHostEnvironment env, IMemoryCache cache, ILogger<LocalFileService> logger) : ILocalFileService
+public class LocalFileService(
+        IConfiguration config,
+        IWebHostEnvironment env,
+        IMemoryCache cache,
+        ILogger<LocalFileService> logger
+    ) : ILocalFileService
 {
     private readonly IConfiguration _config = config;
     private readonly ILogger<LocalFileService> _logger = logger;
     private readonly IWebHostEnvironment _env = env;
     private readonly IMemoryCache _cache = cache;
-    private readonly string _webRootPath = env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot");
+    private readonly string _rootPath = env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot");
     private readonly string _contentRootPath = env.ContentRootPath;
-    // start: 2026-10-16 11:02
-    // Root folder for encrypted data files (catalogs, services). Configured via "LocalFiles:DataPath"
-    // so the data can live outside the deployed site folder; falls back to wwwroot when not set.
-    private readonly string _dataRootPath = string.IsNullOrWhiteSpace(config["LocalFiles:DataPath"])
-        ? env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot")
-        : Path.Combine(env.ContentRootPath, config["LocalFiles:DataPath"]!); // 2026-10-16 11:20 relative path resolves from content root, absolute stays as is
-    // end
 
 
     public async Task<T?> GetEncryptedFile<T>(string fileName)
     {
-        var path = Path.Combine(_dataRootPath, $"{fileName}.txt"); // 2026-10-16 11:02
+        var path = Path.Combine(_rootPath, $"{fileName}.txt"); // 2026-10-16 11:02
 
         // If the file doesn't exist, do not create a cache entry — just return default
         if (!File.Exists(path))
@@ -131,7 +129,7 @@ public class LocalFileService(IConfiguration config, IWebHostEnvironment env, IM
 
     public List<T> GetJsonFile<T>(string fileName)
     {
-        var path = Path.Combine(_webRootPath, "json", $"{fileName}.json");
+        var path = Path.Combine(_rootPath, "json", $"{fileName}.json");
         using StreamReader reader = new(path);
         return JsonConvert.DeserializeObject<List<T>>(reader.ReadToEnd()) ?? [];
     }
@@ -152,7 +150,7 @@ public class LocalFileService(IConfiguration config, IWebHostEnvironment env, IM
 
         if (typeof(T) == typeof(UserViewModel))
         {
-            result = moderator; 
+            result = moderator;
         }
         else if (typeof(T) == typeof(PermissionsModel))
         {
@@ -263,7 +261,7 @@ public class LocalFileService(IConfiguration config, IWebHostEnvironment env, IM
     private string PathnameReadOnlyOwerwrite(string pathname)
     {
         var fileName = Path.GetFileName($"{pathname}.txt");
-        var directory = Path.Combine(_dataRootPath, pathname[..pathname.IndexOf('/')]); // 2026-10-16 11:02
+        var directory = Path.Combine(_rootPath, pathname[..pathname.IndexOf('/')]); // 2026-10-16 11:02
         Directory.CreateDirectory(directory);
 
         var path = Path.Combine(directory, fileName);
@@ -291,14 +289,14 @@ public class LocalFileService(IConfiguration config, IWebHostEnvironment env, IM
 
         return path;
     }
-    
+
     private void SaveEncryptedData(string path, string data)
     {
         // Encrypt the string to an array of bytes.
         byte[] encrypted = EncryptStringToBytes(data);
         string encryptedText = Convert.ToBase64String(encrypted);
 
-        var directory = Path.GetDirectoryName(path) ?? _dataRootPath; // 2026-10-16 11:02
+        var directory = Path.GetDirectoryName(path) ?? _rootPath; // 2026-10-16 11:02
         var fileNameOnly = Path.GetFileName(path);
         var tempPath = Path.Combine(directory, $"{fileNameOnly}.{Guid.NewGuid():N}.tmp");
 
