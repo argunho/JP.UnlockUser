@@ -46,25 +46,28 @@ function AccessGrant() {
     ];
 
     const initials = Initials(request?.displayName ?? request?.username ?? "");
-    if (notFound)
-        return <Message res={request?.msg ? request : { color: "warning", msg: "Ansökan finns inte eller har gått ut." }} close={false} />;
 
     async function onSubmit(previous, fd) {
 
+        // start: 2026-12-18 - field names match AccessDecisionFormModel on the server
         let data = {
-            manager: fd.get("manager"),
+            allEmployees: fd.get("manager") !== null,
             offices: fd.getAll("offices"),
             schools: fd.getAll("schools")
         };
+        // end
 
-        if (data !== null) return;
-        
         const success = await fetchData({ api: `access/grant/${id}`, method: "post", data: data, action: "success" });
         if (success) setRequest(prev => ({ ...prev, grantedDate: new Date().toISOString() }));
 
     }
 
     const [formState, formAction, pending] = useActionState(onSubmit, { errors: null });
+
+    // start: 2026-12-18 - early return after all hooks (rules of hooks)
+    if (notFound)
+        return <Message res={request?.msg ? request : { color: "warning", msg: "Ansökan finns inte eller har gått ut." }} close={false} />;
+    // end
 
 
     return <>
@@ -124,8 +127,8 @@ function AccessGrant() {
                                 control={<Checkbox
                                     value={request.managerName}
                                     name="manager"
+                                    defaultChecked // 2026-12-18
                                 />}
-                                checked
                                 label={request.managerName} />
                         </div>}
 
@@ -138,14 +141,12 @@ function AccessGrant() {
                                     control={<Checkbox
                                         value={item}
                                         name="offices"
-                                        checked
+                                        defaultChecked // 2026-12-18
                                     />}
                                     label={item} />
                             ))}
                         </div>}
                     </>}
-
-
 
                     {(students && request.approvedSchools?.length > 0) && <div className="w-100">
                         <p className="div-label">Studenter</p>
@@ -156,7 +157,7 @@ function AccessGrant() {
                                 control={<Checkbox
                                     value={item}
                                     name="schools"
-                                    checked
+                                    defaultChecked // 2026-12-18
                                 />}
                                 label={item} />
                         ))}

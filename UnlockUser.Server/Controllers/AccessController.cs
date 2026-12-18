@@ -99,7 +99,7 @@ public class AccessController(
     // start: 2026-12-07
     // Request data for the grant page (opened from the access request case in the Topdesk case list)
     [HttpGet("grant/{id}")]
-    [Authorize(Roles = "DevelopTeam,UUGroup")]
+    [Authorize(Roles = "DevelopTeam,UUGroup,UUAdmin")] // 2026-12-18
     public async Task<IActionResult> GetGrant(string id)
     {
         try
@@ -232,7 +232,7 @@ public class AccessController(
     // and the approved scope (all the manager's employees, offices, schools) to the moderators catalog.
     // Then the Topdesk case is closed and the requester gets an email.
     [HttpPost("grant/{id}")]
-    [Authorize(Roles = "DevelopTeam,ITGroup,UUGroup,UUAdmin")]
+    [Authorize(Roles = "DevelopTeam,UUGroup,UUAdmin")] // 2026-12-18
     public async Task<IActionResult> PostGrant(string id, AccessDecisionFormModel model)
     {
         try
@@ -272,6 +272,12 @@ public class AccessController(
                         return Ok(Warning($"{request.Username} kunde inte läggas till i säkerhetsgruppen {securityGroup}: {ex.Message}"));
                     }
                 }
+
+                // start: 2026-12-18 - IT can only narrow the scope the manager approved, never widen it
+                request.ApprovedAllEmployees = request.ApprovedAllEmployees && model.AllEmployees;
+                request.ApprovedOffices = [.. request.ApprovedOffices.Where(x => model.Offices.Contains(x, StringComparer.OrdinalIgnoreCase))];
+                request.ApprovedSchools = [.. request.ApprovedSchools.Where(x => model.Schools.Contains(x, StringComparer.OrdinalIgnoreCase))];
+                // end
 
                 // 2. Approved scope in the moderators catalog
                 await SaveModeratorPermissions(request);

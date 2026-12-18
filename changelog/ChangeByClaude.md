@@ -1,5 +1,15 @@
 # UnlockUser
 
+## 2026-12-18 (Access grant page fix)
+The grant page never sent the request (`if (data !== null) return;` always returned), sent `manager` instead of `allEmployees`, called a hook after an early return, and its checkboxes could not be unchecked. `PostGrant` received `AccessDecisionFormModel` but did not use it. Roles for GET/POST `access/grant/{id}` did not match the access request list. Now IT can only narrow the scope the manager approved, and both grant endpoints use DevelopTeam, UUGroup, UUAdmin.
+
+- UnlockUser.Server/Controllers/AccessController.cs:102 — modified: GET grant roles DevelopTeam,UUGroup,UUAdmin
+- UnlockUser.Server/Controllers/AccessController.cs:235 — modified: POST grant roles DevelopTeam,UUGroup,UUAdmin (ITGroup removed)
+- UnlockUser.Server/Controllers/AccessController.cs:276-280 — added: approved scope filtered by the posted form (narrow only)
+- unlockuser.client/src/pages/auth/AccessGrant.jsx:52-58 — modified: `allEmployees` bool instead of `manager`; blocking return removed
+- unlockuser.client/src/pages/auth/AccessGrant.jsx:67-70 — modified: `notFound` early return moved below `useActionState`
+- unlockuser.client/src/pages/auth/AccessGrant.jsx:130, 144, 162 — modified: `checked` -> `defaultChecked`
+
 ## 2026-12-18 (Topdesk cases split)
 The `topdesk/cases` page showed access request cases together with ordinary cases, and `topdesk/cases/requests` was the same endpoint (all cases, also for ITGroup/KCGroup). Now `cases` returns only cases without `AccessRequestId`, and `cases/requests` returns only cases with `AccessRequestId`, for the roles DevelopTeam, UUGroup and UUAdmin. The requests route now shows the list with `Catalog` instead of `CasePage` (which shows the trail of one case).
 
