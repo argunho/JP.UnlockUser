@@ -409,7 +409,7 @@ public class ADService(
     // Method to reset user password
     public void ResetPassword(UserFormModel model, bool uuGroup = false)
     {
-        string authUsername = _config["ADParam:AuthUsername"] ?? "";
+        string authUsername = _config["ADParams:AuthUsername"] ?? ""; // 2026-12-21 21:51
         string authPassword = _config["ADParams:AuthPassword"] ?? "";
 
         using var context = uuGroup ? GetSecureContext(authUsername, authPassword) : PContexSessionAccess();

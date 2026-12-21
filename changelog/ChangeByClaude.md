@@ -1,5 +1,11 @@
 # UnlockUser
 
+## 2026-12-21 21:51 (ADService: wrong config key for service account username)
+`ResetPassword` read `ADParam:AuthUsername`, but the section is `ADParams`, so the username was empty and resets by UUGroup/UUAdmin/DevelopTeam failed when connecting to AD. Also removed a `using` that was added by the IDE and is not used.
+
+- UnlockUser.Server/IServices/ADService.cs:412 — modified: `ADParam:AuthUsername` → `ADParams:AuthUsername`
+- UnlockUser.Server/Controllers/PasswordController.cs:1 — deleted: `using Google.Apis.Admin.Directory.directory_v1.Data;`
+
 ## 2026-12-21 21:42 (Header: group links were not sorted)
 `groups.sort((a, b) => a - b)` subtracted strings, which gives `NaN`, so the group links kept their original order. They are now sorted alphabetically with `localeCompare` on a copy of the array.
 
