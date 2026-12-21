@@ -416,7 +416,7 @@ public class AuthenticationController(IADService provider, IConfiguration config
                 }
 
                 claims.Add(new("Permissions", string.Join(',', groups)));
-                authModel = ConfigureAuthModel(claims, [.. roles], groups?.FirstOrDefault());
+                authModel = ConfigureAuthModel(claims, [.. roles], groups.OrderBy(x => x)?.FirstOrDefault());
             }
             else
                 authModel = ConfigureAuthModel(claims, [.. roles], "None");
