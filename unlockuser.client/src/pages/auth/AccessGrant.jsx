@@ -53,7 +53,8 @@ function AccessGrant() {
         let data = {
             allEmployees: fd.get("manager") !== null,
             offices: fd.getAll("offices"),
-            schools: fd.getAll("schools")
+            schools: fd.getAll("schools"),
+            approvedGroups: approvedGroups
         };
         // end
 

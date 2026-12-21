@@ -117,7 +117,6 @@ public class AccessController(
     }
     #endregion
 
-
     #region POST
     // Send an access request to the logged user's manager
     [HttpPost("request")]
@@ -260,7 +259,7 @@ public class AccessController(
 
                     try
                     {
-                        _provider.AddToSecurityGroup(request.Username!, securityGroup);
+                        _provider.ManageSecurityGroupMembership(request.Username!, securityGroup);
                     }
                     catch (UnauthorizedAccessException)
                     {

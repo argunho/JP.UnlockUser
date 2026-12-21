@@ -1,18 +1,26 @@
 ﻿using Microsoft.Extensions.Caching.Memory;
+using Newtonsoft.Json.Linq;
 using System.Diagnostics;
 using System.DirectoryServices;
 using System.DirectoryServices.AccountManagement;
 
 namespace UnlockUser.Server.IServices;
 
-public class ADService(IHttpContextAccessor httpContextAccessor, ILocalFileService localFileService, IMemoryCache cache) : IADService // Help class inherit an interface and this class is a provider to use interface methods into another controller
+public class ADService(
+    IHttpContextAccessor httpContextAccessor,
+    ILocalFileService localFileService,
+    IMemoryCache cache,
+    IConfiguration config
+    ) : IADService // Help class inherit an interface and this class is a provider to use interface methods into another controller
 {
-    private readonly string domain = "alvesta";
-    private readonly string defaultOU = "DC=alvesta,DC=local";
 
     private readonly IHttpContextAccessor _httpContextAccessor = httpContextAccessor;
     private readonly ILocalFileService _localFileService = localFileService;
     private readonly IMemoryCache _cache = cache;
+    private readonly IConfiguration _config = config;
+
+    private readonly string _domain = config["AdParams:Domain"] ?? "";
+    private readonly string _container = config["AdParams:Container"] ?? "";
 
     #region Find user   
     // Method to get a user with extension parameters from Active Dericotry
@@ -122,7 +130,7 @@ public class ADService(IHttpContextAccessor httpContextAccessor, ILocalFileServi
     {
         List<User> employees = [];
         _cache.TryGetValue(group, out List<User>? users);
-        if(employees == null)
+        if (employees == null)
         {
             var employeesByGroup = await GetEmployesByGroupName();
             if (employeesByGroup.Count > 0)
@@ -249,32 +257,12 @@ public class ADService(IHttpContextAccessor httpContextAccessor, ILocalFileServi
         return users;
     }
 
-    // start: 2026-12-07
-    // Add a user to a security group with the logged admin's credentials (session).
-    // Returns false if the user already is a member.
-    public bool AddToSecurityGroup(string username, string groupName)
-    {
-        using var context = PContexAccessCheck();
-        using var group = GroupPrincipal.FindByIdentity(context, IdentityType.SamAccountName, groupName)
-            ?? throw new Exception($"Säkerhetsgruppen {groupName} hittades inte i Active Directory.");
-        using var user = UserPrincipal.FindByIdentity(context, IdentityType.SamAccountName, username)
-            ?? throw new Exception($"Användaren {username} hittades inte i Active Directory.");
-
-        if (group.Members.Contains(user))
-            return false;
-
-        group.Members.Add(user);
-        group.Save();
-        return true;
-    }
-    // end
-
     // Get memebrs from security group
-    public List<string?> GetSecurityGroupMembers(string? groupName)
+    public List<string> GetSecurityGroupMembers(string? groupName)
     {
         using GroupPrincipal group = GroupPrincipal.FindByIdentity(GetContext(), IdentityType.SamAccountName, groupName);
-        List<string?>? members = [.. group.GetMembers(true).Where(x => x.SamAccountName?.Length > 6).Select(s => s.SamAccountName)];
-        return members;
+        List<string> members = [.. group.GetMembers(true).Where(x => x.SamAccountName?.Length > 6).Select(s => s.SamAccountName)];
+        return members ?? [];
     }
 
 
@@ -330,60 +318,8 @@ public class ADService(IHttpContextAccessor httpContextAccessor, ILocalFileServi
 
     #region Actions
     // Context to build a connection to local host
-    public PrincipalContext? GetContext()
-        => new(ContextType.Domain, domain, defaultOU);
-
-    // Method to reset user password
-    public void ResetPassword(UserFormModel model)
-    {
-        using var context = PContexAccessCheck();
-        using AuthenticablePrincipal user = UserPrincipal.FindByIdentity(context, model.Username);
-        user.SetPassword(model.Password);
-        user.Dispose();
-    }
-
-    // Method to unlock user
-    public string UnlockUser(string username)
-    {
-        using var context = PContexAccessCheck();
-        using AuthenticablePrincipal user = UserPrincipal.FindByIdentity(context, username);
-        if (user == null)
-            return $"Användaren {username} hittades inte."; // User not found
-
-        try
-        {
-            if (user.IsAccountLockedOut())
-                user.UnlockAccount();
-            else
-                return $"Användarkontot {username} är redan aktiv.";// The process is cancelled! The user's account is not locked!
-
-            user.Save();
-            return string.Empty;
-        }
-        catch (Exception ex)
-        {
-            return ex.Message;
-        }
-    }
-    #endregion
-
-    #region Helpers
-    // Context to build a connection with credentials to local host
-    // start: Validate session credentials before decrypting the stored password.
-    public PrincipalContext PContexAccessCheck()
-    {
-        var session = _httpContextAccessor.HttpContext?.Session
-            ?? throw new InvalidOperationException("The current HTTP session is unavailable.");
-        var username = session.GetString("adminUsername");
-        var protectedPassword = session.Get("adminPassword");
-
-        if (string.IsNullOrWhiteSpace(username) || protectedPassword is not { Length: > 0 })
-            throw new UnauthorizedAccessException("Session credentials are missing or expired. Please sign in again.");
-
-        string password = DpapiProtector.Unprotect(protectedPassword);
-        return new PrincipalContext(ContextType.Domain, domain, defaultOU, username, password);
-    }
-    // end: Validate session credentials before decrypting the stored password - 2026-12-07
+    public PrincipalContext GetContext()
+        => new(ContextType.Domain, _domain, _container);
 
     public DirectorySearcher? UpdatedProparties(DirectorySearcher? result)
     {
@@ -461,13 +397,134 @@ public class ADService(IHttpContextAccessor httpContextAccessor, ILocalFileServi
             Department = props.Contains("department") ? props["department"][0]?.ToString() : "",
             Expires = expires,
             Title = title,
-            ElectedRepresentative =  ElectedRepresentative,
+            ElectedRepresentative = ElectedRepresentative,
             IsLocked = isLocked
         };
     }
 
     public bool CheckManager(string jobTitle) =>
         jobTitle.Contains("chef", StringComparison.CurrentCultureIgnoreCase) || jobTitle.ToLower().Contains("rektor", StringComparison.CurrentCultureIgnoreCase);
+
+    #endregion
+
+    #region Security actions
+    // Method to reset user password
+    public void ResetPassword(UserFormModel model)
+    {
+        using var context = PContexSessionAccess();
+        using AuthenticablePrincipal user = UserPrincipal.FindByIdentity(context, model.Username);
+        user.SetPassword(model.Password);
+        user.Dispose();
+    }
+
+    // Method to unlock user
+    public string UnlockUser(string username)
+    {
+        using var context = PContexSessionAccess();
+        using AuthenticablePrincipal user = UserPrincipal.FindByIdentity(context, username);
+        if (user == null)
+            return $"Användaren {username} hittades inte."; // User not found
+
+        try
+        {
+            if (user.IsAccountLockedOut())
+                user.UnlockAccount();
+            else
+                return $"Användarkontot {username} är redan aktiv.";// The process is cancelled! The user's account is not locked!
+
+            user.Save();
+            return string.Empty;
+        }
+        catch (Exception ex)
+        {
+            return ex.Message;
+        }
+    }
+
+    public string ManageSecurityGroupMembership(
+        string username,
+        string groupName,
+        string action = "add")
+    {
+
+        if (string.IsNullOrWhiteSpace(username))
+            throw new ArgumentException("Username cannot be empty.", nameof(username));
+        if (string.IsNullOrWhiteSpace(groupName))
+            throw new ArgumentException("Group name cannot be empty.", nameof(groupName));
+
+        bool addToGroup = string.Equals(action, "add", StringComparison.OrdinalIgnoreCase);
+        bool removeFromGroup = string.Equals(action, "remove", StringComparison.OrdinalIgnoreCase);
+        if (!addToGroup && !removeFromGroup)
+            throw new ArgumentException("Invalid action.Allowed values are 'add' and 'remove'.");
+
+        var authUsername = _config["ADParams:AuthUsername"];
+        var authPassword = _config["ADParams:AuthPassword"];
+        using var context = GetContext(authUsername, authPassword);
+        using var user = UserPrincipal.FindByIdentity(
+                            context,
+                            IdentityType.SamAccountName,
+                            username) ?? throw new InvalidOperationException($"User '{username}' was not found.");
+        using var group = GroupPrincipal.FindByIdentity(
+                    context,
+                    IdentityType.SamAccountName,
+                    groupName) ?? throw new InvalidOperationException($"Group '{groupName}' was not found.");
+
+        var isMember = group.Members.Contains(user);
+        if (addToGroup)
+        {
+            if (isMember)
+                return $"User '{username}' is already a member of '{groupName}'.";
+
+            group.Members.Add(user);
+            group.Save();
+            return $"User '{username}' was added to '{groupName}'.";
+        }
+
+        if (!isMember)
+            return $"User '{username}' is not a member of '{groupName}'.";
+
+        group.Members.Remove(user);
+        group.Save();
+        return $"User '{username}' was removed from '{groupName}'.";
+    }
+    #endregion
+
+    #region Helpers
+    // Context to build a connection with credentials to local host
+    // start: Validate session credentials before decrypting the stored password.
+    private PrincipalContext PContexSessionAccess()
+    {
+        var session = _httpContextAccessor.HttpContext?.Session
+            ?? throw new InvalidOperationException("The current HTTP session is unavailable.");
+        var username = session.GetString("adminUsername");
+        var protectedPassword = session.Get("adminPassword");
+
+        if (string.IsNullOrWhiteSpace(username) || protectedPassword is not { Length: > 0 })
+            throw new UnauthorizedAccessException("Session credentials are missing or expired. Please sign in again.");
+
+        string password = DpapiProtector.Unprotect(protectedPassword);
+        return GetContext(username, password);
+    }
+    // end: Validate session credentials before decrypting the stored password - 2026-12-07
+
+    // start: Instance context access must read the configured domain and container fields.
+    private PrincipalContext GetContext(
+    string authUsername,
+    string authPassword)
+    {
+        if (string.IsNullOrWhiteSpace(_domain))
+            throw new ArgumentException("Domain cannot be empty.", nameof(_domain));
+        if (string.IsNullOrWhiteSpace(_container))
+            throw new ArgumentException("Container name cannot be empty.", nameof(_container));
+
+        return new PrincipalContext(
+            ContextType.Domain,
+            _domain,
+            _container,
+            authUsername,
+            authPassword);
+    }
+    // end: Instance context access must read the configured domain and container fields. - 2026-12-21
     #endregion
 
     #region Obsolete
