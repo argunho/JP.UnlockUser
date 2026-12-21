@@ -131,7 +131,7 @@ const Header = memo(function Header({ disabled, forbidden,supportMode }) {
                             <span className="d-row jc-start">
                                 {displayName}
                                 {/* start: 2026-12-21 15:58 - role badges: moderator secondary, admin blue */}
-                                {access?.uuGroup && <span className="role-badge role-moderator">Moderator</span>}
+                                {(access?.uuGroup && !access?.uuAdmin) && <span className="role-badge role-moderator">Moderator</span>}
                                 {access?.uuAdmin && <span className="role-badge role-admin">Admin</span>}
                                 {/* end */}
                             </span>
@@ -146,7 +146,7 @@ const Header = memo(function Header({ disabled, forbidden,supportMode }) {
                                 >Översikt</Button>}
 
                                 {/* Groups */}
-                                {groups?.map((name, ind) => {
+                                {groups.sort((a, b) => a - b)?.map((name, ind) => {
                                     return <Button
                                         key={ind}
                                         component={NavLink}

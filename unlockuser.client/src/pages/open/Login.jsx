@@ -69,7 +69,7 @@ function Login() {
     { value: "moderators", label: "Moderators", list: moderators ?? [], color: "primary", login: "moderator" },
     { value: "managers", label: "Managers", list: managers ?? [], color: "warning", login: "manager" },
     { value: "employees", label: "Anställda", list: employees, color: "secondary", login: "anställd" },
-    { value: "kc", label: "KC", list: [], color: "secondary", login: "kontaktcenter" },
+    { value: "kc", label: "KC", list: [], color: "info", login: "kontaktcenter" },
     { value: "", label: "Egen", list: [], color: "default" }
   ] : [];
   const dropdown = methods.find(x => x.value === method);

@@ -44,6 +44,11 @@
 
 .login-wrapper-extended .login-form {
     width: 400px !important;
+    padding-bottom: 0 !important;
+}
+
+.login-wrapper-extended .form-buttons {
+    margin-top: 0 !important;
 }
 /* end */
 
