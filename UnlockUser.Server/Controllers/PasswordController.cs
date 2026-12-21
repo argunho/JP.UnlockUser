@@ -176,7 +176,7 @@ public class PasswordController(IADService provider, IWebHostEnvironment env,
             throw new Exception("Lösenord och bekräftelse av lösenord matchar inte.");
 
         // Current moderator claims
-        var claims = _credentials.GetClaims(["groups", "roles", "username"]);
+        var claims = _credentials.GetClaims(["permissions", "roles", "username"]); // 2026-12-21 22:25 - the "groups" claim is no longer in the token
         claims!.TryGetValue("username", out string? username);
 
         // Managed user credentials
@@ -185,7 +185,7 @@ public class PasswordController(IADService provider, IWebHostEnvironment env,
         string? department = userModel.Department;
 
         // Check permission for the managed users group
-        var groups = claims != null && claims.TryGetValue("groups", out var g) && !string.IsNullOrEmpty(g)
+        var groups = claims != null && claims.TryGetValue("permissions", out var g) && !string.IsNullOrEmpty(g) // 2026-12-21 22:25
                         ? g.Split(',', StringSplitOptions.RemoveEmptyEntries) : [];
 
         // Check current moderators role
@@ -194,14 +194,16 @@ public class PasswordController(IADService provider, IWebHostEnvironment env,
 
         if (!groups.Contains(group, StringComparer.OrdinalIgnoreCase)
             || (string.Equals(group, "Politiker", StringComparison.OrdinalIgnoreCase)
-                    && !roles.Contains("UUAdmin", StringComparer.OrdinalIgnoreCase))
-                    && !roles.Contains("Moderator", StringComparer.OrdinalIgnoreCase))
+                    && !roles.Contains("UUAdmin", StringComparer.OrdinalIgnoreCase)
+                    && !roles.Contains("DevelopTeam", StringComparer.OrdinalIgnoreCase) // 2026-12-21 22:31 - DevelopTeam always has full access
+                    && !roles.Contains("Moderator", StringComparer.OrdinalIgnoreCase))) // 2026-12-21 22:31 - parenthesis moved, the whole Politiker condition is grouped
         {
             throw new Exception("Behörigheter saknas!"); // Warning!
         }
 
         // Check current user permission
-        if (!roles.Contains("ITGroup", StringComparer.OrdinalIgnoreCase))
+        string[] fullAccessRoles = ["ITGroup", "DevelopTeam", "UUAdmin"]; // 2026-12-21 22:25 - these roles skip the moderators catalog check
+        if (!roles.Intersect(fullAccessRoles, StringComparer.OrdinalIgnoreCase).Any()) // 2026-12-21 22:25
         {
             var moderators = await _localFile.GetEncryptedFile<List<Models.User>>("catalogs/moderators");
             var permissions = moderators?.FirstOrDefault(x => x.Username != null
@@ -261,7 +263,7 @@ public class PasswordController(IADService provider, IWebHostEnvironment env,
                 var userData = _provider.FindUser(user.Email!);
                 if (userData == null)
                 {
-                    usersNotFound.Append(user.Name);
+                    usersNotFound.Add(user.Name ?? user.Email ?? ""); // 2026-12-21 22:25 - Append returned a new sequence and did not add
                     continue;
                 }
                 user.Username = userData?.SamAccountName;

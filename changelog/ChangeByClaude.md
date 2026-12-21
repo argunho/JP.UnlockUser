@@ -1,5 +1,18 @@
 # UnlockUser
 
+## 2026-12-21 22:31 (PasswordController: DevelopTeam can reset Politiker passwords)
+DevelopTeam must always have full access (decided by the user). The Politiker check allowed only UUAdmin and Moderator. DevelopTeam was added, and the parentheses now group the whole Politiker condition (same logic as before).
+
+- UnlockUser.Server/Controllers/PasswordController.cs:197-199 — modified: `!roles.Contains("DevelopTeam")` added to the Politiker condition
+
+## 2026-12-21 22:25 (PasswordController: password reset always failed with "Behörigheter saknas!")
+The permission check read the `groups` claim, which the regular login no longer adds (the group names are in `permissions` now), so the list was always empty and every reset was refused. DevelopTeam and UUAdmin now skip the moderators catalog check like ITGroup (decided by the user); before, a user not in `catalogs/moderators` got a `NullReferenceException`. Users not found in AD were never reported, because LINQ `Append` does not change the list.
+
+- UnlockUser.Server/Controllers/PasswordController.cs:179 — modified: `GetClaims(["permissions", "roles", "username"])`
+- UnlockUser.Server/Controllers/PasswordController.cs:188 — modified: groups from the `permissions` claim
+- UnlockUser.Server/Controllers/PasswordController.cs:204-205 — modified: `ITGroup`, `DevelopTeam`, `UUAdmin` skip the moderators catalog check
+- UnlockUser.Server/Controllers/PasswordController.cs:265 — modified: `usersNotFound.Add(...)` instead of `Append`
+
 ## 2026-12-21 22:16 (Removed "Groups" config section still read in 8 places)
 The `Groups` list in appsettings was replaced by the `PermissionsGroups` dictionary (key = AD security group, value = group name), but 8 places still read `Groups` and got `null`. In `DashboardService.GetGroupsCachedUsers` this threw, so `GET api/data/groups/by/overview/...` returned an empty body for users with open/limited access ("XML Parsing Error: no root element found" in Firefox). All places now use one helper that builds `List<GroupModel>` from `PermissionsGroups` (`Name` = value, `Permission` = key), sorted by name.
 
