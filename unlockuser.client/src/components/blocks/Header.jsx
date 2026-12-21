@@ -128,7 +128,13 @@ const Header = memo(function Header({ disabled, forbidden,supportMode }) {
                         </IconButton>
 
                         <div className="hml-wrapper">
-                            <span>{displayName}</span>
+                            <span className="d-row jc-start">
+                                {displayName}
+                                {/* start: 2026-12-21 15:58 - role badges: moderator secondary, admin blue */}
+                                {access?.uuGroup && <span className="role-badge role-moderator">Moderator</span>}
+                                {access?.uuAdmin && <span className="role-badge role-admin">Admin</span>}
+                                {/* end */}
+                            </span>
 
                             {/* Menu */}
                             {!forbidden && <span className="d-row jc-start">

@@ -10,7 +10,7 @@ import LinearLoading from './../components/blocks/LinearLoading';
 import ModalMessage from './../components/modals/ModalMessage';
 
 // Models
-import { Links } from '../models/Links';
+import { OpenLinks } from '../models/Links';
 
 // Storage
 import { FetchContext } from './../storage/FetchContext';
@@ -37,7 +37,7 @@ function AppLayout() {
     limited: Claim("limitedAccess")
   }
 
-  const urls = new Set(Links.filter(x => x.access).map(link => link.url));
+  const urls = new Set(OpenLinks.filter(x => x.access).map(link => link.url));
 
   useEffect(() => {
     refContainer.current?.scrollIntoView({ behavior: "instant", block: "end", inline: "nearest" });
@@ -51,7 +51,7 @@ function AppLayout() {
 
   useEffect(() => {
     if (((loc.pathname === "/search" || loc.pathname === "/") && !!permissions) 
-          || (urls.has(loc.pathname) && !access.open)) { // 2026-08-28 16:05
+          || (!urls.has(loc.pathname) && !access.open)) { // 2026-08-28 16:05
 
       const gn = permissions?.[0]?.length > 0 ? permissions[0].toLowerCase() : "overview";
 

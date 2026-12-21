@@ -19,7 +19,7 @@ import '../../assets/css/hidden-menu.css';
 const closeAnimationMs = 600;
 // end
 
-function HiddenMenu({ access, dashboard, developTeam, closing, onClose, onClosed }) { // 2026-11-24 12:01
+function HiddenMenu({ access, dashboard, closing, onClose, onClosed }) { // 2026-11-24 12:01
 
     // start: 2026-11-24 12:01
     // Let the slide-out animation finish before the menu is unmounted
@@ -36,7 +36,7 @@ function HiddenMenu({ access, dashboard, developTeam, closing, onClose, onClosed
     else if(access.open)
         links = links.concat(ITLinks);
 
-    if(access.uuGroup)
+    if(access.uuGroup && !dashboard)
         links = links.concat(UUGroupLinks);
     // end
 
@@ -46,7 +46,7 @@ function HiddenMenu({ access, dashboard, developTeam, closing, onClose, onClosed
 
             <ClickAwayListener onClickAway={onClose}>
                 {/* start: 2026-11-24 12:01 */}
-                <div className={`hidden-menu w-100${closing ? " closing" : " swing-in-right-bck"}${developTeam ? " hidden-menu-dev" : ""}`}>
+                <div className={`hidden-menu w-100${closing ? " closing" : " swing-in-right-bck"}${dashboard? " hidden-menu-dev" : ""}`}>
                 {/* end */}
 
                     {/* Menu header */}
@@ -59,7 +59,7 @@ function HiddenMenu({ access, dashboard, developTeam, closing, onClose, onClosed
                     </div>
                     <div className="hm-links-wrapper">
                         {/* start: 2026-11-24 12:01 */}
-                        {developTeam && <div className="hm-dev-title d-row jc-start">
+                        {dashboard&& <div className="hm-dev-title d-row jc-start">
                             <Construction /> Utvecklingsteam
                         </div>}
                         {/* end */}
@@ -73,7 +73,7 @@ function HiddenMenu({ access, dashboard, developTeam, closing, onClose, onClosed
                                             key={ind}
                                             {...props}
                                             className={({ isActive }) => `hm-link d-row jc-start w-100
-                                                            ${link?.developTeam ? " hm-link-dev" : ""}${(isActive && link?.url) ? " active" : ""}
+                                                            ${dashboard? " hm-link-dev" : ""}${(isActive && link?.url) ? " active" : ""}
                                                             ${(link?.blink && !sessionStorage.getItem("blinked")) ? " blink-color" : ""}`}> {/* 2026-11-24 12:01 */}
                                             <link.icon color={link?.color} /> {link.label}
                                         </NavLink>

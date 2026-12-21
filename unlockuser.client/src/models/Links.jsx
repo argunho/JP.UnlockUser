@@ -2,7 +2,7 @@
 import {
     Logout, FactCheck, Settings, School, 
     WorkHistory, ErrorOutline, BarChart, Home, MenuBook, Cases,
-    UploadFile, Info, ForwardToInbox, AdminPanelSettings, // 2026-12-18
+    UploadFile, Info, ForwardToInbox, WbIncandescent, // 2026-12-18
     DeveloperMode, Storage, SettingsInputComponent
 } from '@mui/icons-material';
 
@@ -10,7 +10,7 @@ export const OpenLinks = [
     { label: "Hem", url: "/search", icon: Home, ind: 0 },
     { label: "Informations artiklar", url: "/web/articles", icon: Info, blink: true, ind: 1 },
     { label: "Mina behörigheter", url: "/view/my/permissions", icon: FactCheck, ind: 4 },
-    { label: "Logga ut", url: "/session/logout", icon: Logout }
+    { label: "Logga ut", url: "/session/logout", icon: Logout, ind: 12 }
 ]
 
 export const ITLinks = [
@@ -24,7 +24,7 @@ export const ITLinks = [
 ];
 
 export const UUGroupLinks = [
-    { label: "Behörighetsbegäran", url: "/topdesk/cases/access/requests", icon: AdminPanelSettings, ind: 10 }, 
+    { label: "Behörighetsbegäran", url: "/topdesk/cases/access/requests", icon: WbIncandescent, ind: 10 }, 
 ]
 
 export const DashboardLinks = [

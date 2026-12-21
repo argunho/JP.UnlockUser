@@ -48,6 +48,34 @@
   margin: 5px 0;
 }
 
+/* start: 2026-12-21 15:58 - role badges next to the user name */
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 10px;
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 11px !important;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.role-moderator {
+  background-color: var(--color-warning);
+  /* color: var(--color-dark-gray); */
+  color: #FFFFFF;
+}
+
+.role-admin {
+  background-color: var(--color-active);
+  color: #FFFFFF;
+  box-shadow: 0 0 0 1px #FFFFFF80;
+}
+/* end */
+
 a.header-link {
   color: #FFFFFF;
   margin-right: 18px;
