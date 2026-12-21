@@ -6,8 +6,9 @@ namespace UnlockUser.Server.Controllers;
 [Route("api/[controller]")]
 [ApiController]
 public class DevelopeController(IADService provider, IMemoryCache memoryCache, IGoogleService googleService, 
-    IWebHostEnvironment env, ILogger<DevelopeController> logger) : ControllerBase
+    IWebHostEnvironment env, DashboardService dashboardService, ILogger<DevelopeController> logger) : ControllerBase // 2026-12-21 - dashboardService
 {
+    private readonly DashboardService _dashboardService = dashboardService; // 2026-12-21
     private readonly IADService _provider = provider;
     private readonly IMemoryCache _cache = memoryCache;
     private readonly IGoogleService _googleService = googleService;
@@ -91,6 +92,22 @@ public class DevelopeController(IADService provider, IMemoryCache memoryCache, I
         var user = await _googleService.GetUser(email);
         return Ok(user);
     }
+
+    // start: 2026-12-21
+    // Development only: fills the group cache from the local file (Google/AD only when the file is missing or older than 18 h).
+    // renew=true reloads from Google/AD and writes the file again.
+    [HttpGet("cache/load")]
+    public async Task<IActionResult> LoadCacheFromFile([FromQuery] string? date, [FromQuery] bool renew = false)
+    {
+        if (!_env.IsDevelopment())
+            return NotFound();
+        if (date == null || Convert.ToDateTime(date).Date != DateTime.Now.Date)
+            return Ok();
+
+        var (loaded, savedAt) = await _dashboardService.LoadDevCache(renew);
+        return Ok(new { loaded, savedAt });
+    }
+    // end
     #endregion
 
 }

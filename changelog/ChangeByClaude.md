@@ -1,5 +1,17 @@
 # UnlockUser
 
+## 2026-12-21 (Development: group cache from a local file)
+On the local server, loading students (Google) and employees (AD) after every restart was slow. In Development the source data is now saved in a file encrypted with DPAPI (current Windows user) at `Desktop\Jobb\Files\Unlock.bin` (moved there from `%LOCALAPPDATA%\UnlockUser\dev-cache.bin` at the user's request; `Jobb` is not a git repository). The file is outside the project, so it is never published. At login the cache is filled from this file when it is younger than 18 hours. In production nothing changes. AuthenticationController was not changed.
+
+- UnlockUser.Server/Services/DashboardService.cs:4-8 — modified: usings Newtonsoft.Json, System.Security.Cryptography, System.Text
+- UnlockUser.Server/Services/DashboardService.cs:20,24 — modified: `IWebHostEnvironment` injected
+- UnlockUser.Server/Services/DashboardService.cs:34-47 — modified: `CacheUsersByGroup(bool fromDevFile = false)` reads the dev file / writes it after loading from Google+AD (Development only); the AD call moved up from the employees block
+- UnlockUser.Server/Services/DashboardService.cs:101 — modified: `GetCachedGroupsUsers` passes `fromDevFile: _env.IsDevelopment()`
+- UnlockUser.Server/Services/DashboardService.cs:444-537 — added: region "Development cache file" (`LoadDevCache`, `ReadDevCacheFile`, `WriteDevCacheFile`, `DevCacheData`); `LoadDevCache` public; `ReadDevCacheFile`, `WriteDevCacheFile`, `DevCacheData` private (used only inside the service); Read/Write also refuse calls outside Development (production) with a warning in the log
+- UnlockUser.Server/Controllers/DevelopeController.cs:9,11 — modified: `DashboardService` injected
+- UnlockUser.Server/Controllers/DevelopeController.cs:96-110 — added: `GET api/develope/cache/load?date=…&renew=true` (Development only) to load or renew the file manually
+- docs/development-cache.md:1-41 — added: documentation of the development cache file (where it is, how it works, how to renew it)
+
 ## 2026-12-18 (Access requests menu icon)
 The menu item "Behörighetsbegäran" uses `AdminPanelSettings` instead of `HowToReg`, as the user asked.
 

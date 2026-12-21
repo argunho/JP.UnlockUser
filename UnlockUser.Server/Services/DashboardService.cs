@@ -1,6 +1,11 @@
 ﻿using Google.Apis.Admin.Directory.directory_v1.Data;
 using Microsoft.Extensions.Caching.Memory;
 using System.Runtime.CompilerServices;
+// start: 2026-12-21
+using Newtonsoft.Json;
+using System.Security.Cryptography;
+using System.Text;
+// end
 
 namespace UnlockUser.Server.Services;
 
@@ -12,9 +17,11 @@ public class DashboardService(
         IGoogleService googleService,
         ICredentialsService credentialsService,
         IRefreshLockService lockService,
+        IWebHostEnvironment env, // 2026-12-21 - used to read/write the development cache file
         ILogger<DashboardService> logger
     )
 {
+    private readonly IWebHostEnvironment _env = env; // 2026-12-21
     private readonly ILocalFileService _localFileService = localFileService;
     private readonly IConfiguration _config = config;
     private readonly IADService _provider = provider;
@@ -24,11 +31,21 @@ public class DashboardService(
     private readonly IRefreshLockService _lockService = lockService;
     private readonly ILogger<DashboardService> _logger = logger;
 
-    public async Task CacheUsersByGroup()
+    public async Task CacheUsersByGroup(bool fromDevFile = false) // 2026-12-21 - fromDevFile: allow loading from the local development file
     {
         try
         {
-            var students = await _googleService.GetStudentsFromGoogleApi() ?? [];
+            // start: 2026-12-21
+            // Development only: Google and AD are slow, so the source data is kept in an encrypted file
+            // on this computer and reused after a restart of the local server
+            var devData = fromDevFile && _env.IsDevelopment() ? ReadDevCacheFile() : null;
+            var students = devData?.Students ?? await _googleService.GetStudentsFromGoogleApi() ?? [];
+            var employeesByGroup = devData?.EmployeesByGroup ?? await _provider.GetEmployesByGroupName();
+
+            if (devData == null && _env.IsDevelopment() && students.Count > 0 && employeesByGroup.Count > 0)
+                WriteDevCacheFile(new DevCacheData(students, employeesByGroup));
+            // end
+
             if (students.Count > 0)
             {
                 var cacheKey = "studenter";
@@ -39,7 +56,6 @@ public class DashboardService(
                 });
             }
 
-            var employeesByGroup = await _provider.GetEmployesByGroupName();
             var moderators = await _localFileService.GetEncryptedFile<List<UserViewModel>>("catalogs/moderators") ?? [];
             foreach (var (group, employees) in employeesByGroup)
             {
@@ -82,7 +98,7 @@ public class DashboardService(
             {
                 try
                 {
-                    await CacheUsersByGroup();
+                    await CacheUsersByGroup(fromDevFile: _env.IsDevelopment()); // 2026-12-21 - local server: read from the dev file, production: Google/AD as before
                 }
                 catch (Exception ex)
                 {
@@ -424,4 +440,101 @@ public class DashboardService(
 
         return (username, groups ?? []);
     }
+
+    // start: 2026-12-21
+    #region Development cache file
+    // Source data from Google and AD, saved only on the developer's computer (never in the project folder)
+    private sealed record DevCacheData(List<UserViewModel?> Students, Dictionary<string, List<Models.User>> EmployeesByGroup);
+
+    private static readonly string DevCachePath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Jobb", "Files", "Unlock.bin"); // 2026-12-21 - Desktop\Jobb\Files, outside the project and git
+
+    private static readonly TimeSpan DevCacheMaxAge = TimeSpan.FromHours(18); // same as AbsoluteExpiration of the group cache
+
+    /// <summary>
+    /// Development only: fills the group cache from the local file, or from Google/AD when the file
+    /// is missing, too old or renew is true (the file is then written again).
+    /// </summary>
+    public async Task<(bool loaded, DateTime? savedAt)> LoadDevCache(bool renew = false)
+    {
+        if (!_env.IsDevelopment())
+            return (false, null);
+
+        if (renew && File.Exists(DevCachePath))
+            File.Delete(DevCachePath);
+
+        const string lockKey = "cache-groups"; // same lock as GetCachedGroupsUsers, so login and this request don't load twice
+        if (_lockService.TryStart(lockKey, out var waitTask))
+        {
+            try
+            {
+                await CacheUsersByGroup(fromDevFile: true);
+            }
+            finally
+            {
+                _lockService.Finish(lockKey);
+            }
+        }
+        else
+            await waitTask;
+
+        return (true, File.Exists(DevCachePath) ? File.GetLastWriteTime(DevCachePath) : null);
+    }
+
+    private DevCacheData? ReadDevCacheFile()
+    {
+        // start: 2026-12-21
+        // Refused outside Development (production)
+        if (!_env.IsDevelopment())
+        {
+            _logger.LogWarning("{method} was called outside Development and was refused.", nameof(ReadDevCacheFile));
+            return null;
+        }
+        // end
+
+        try
+        {
+            if (!File.Exists(DevCachePath) || DateTime.UtcNow - File.GetLastWriteTimeUtc(DevCachePath) > DevCacheMaxAge)
+                return null;
+
+            // Encrypted with the Windows account of the current user (DPAPI), only this user can read it
+            byte[] json = ProtectedData.Unprotect(File.ReadAllBytes(DevCachePath), null, DataProtectionScope.CurrentUser);
+            var data = JsonConvert.DeserializeObject<DevCacheData>(Encoding.UTF8.GetString(json));
+            if (data?.Students == null || data.EmployeesByGroup == null)
+                return null;
+
+            _logger.LogInformation("Development: group data loaded from {path}.", DevCachePath);
+            return data;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning("Development: could not read cache file {path}. Error: {message}", DevCachePath, ex.Message);
+            return null;
+        }
+    }
+
+    private void WriteDevCacheFile(DevCacheData data)
+    {
+        // start: 2026-12-21
+        // Refused outside Development (production)
+        if (!_env.IsDevelopment())
+        {
+            _logger.LogWarning("{method} was called outside Development and was refused.", nameof(WriteDevCacheFile));
+            return;
+        }
+        // end
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(DevCachePath)!);
+            byte[] json = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(data));
+            File.WriteAllBytes(DevCachePath, ProtectedData.Protect(json, null, DataProtectionScope.CurrentUser));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning("Development: could not write cache file {path}. Error: {message}", DevCachePath, ex.Message);
+        }
+    }
+    #endregion
+    // end
 }
