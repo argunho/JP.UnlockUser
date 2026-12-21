@@ -1,5 +1,10 @@
 # UnlockUser
 
+## 2026-12-21 (appsettings template without secrets)
+Copy of `appsettings.json` with the secret values removed, so the required settings can be seen without the real keys. `appsettings.json` itself was not changed. The csproj rule `appsettings.*.json` → `CopyToPublishDirectory="Never"` already keeps it out of publish.
+
+- UnlockUser.Server/appsettings.Example.json:1-63 — added: empty `ApiSettings:ApiKey`, `JwtSettings:Key`, `Task:Hash`, `Task:Key`, `Topdesk:Username`, `Topdesk:Password`, `Moderator:Password`; other settings as in appsettings.json
+
 ## 2026-12-21 (Access request button: 404 from the requests page)
 The button "Lägg upp godkända behörigheter" used a relative path. From `/topdesk/cases/access/requests` it went to `/topdesk/cases/access/requests/access/request/{id}`, which has no route (404). The path is now absolute, so the button works from both `/topdesk/cases` and `/topdesk/cases/access/requests`.
 
