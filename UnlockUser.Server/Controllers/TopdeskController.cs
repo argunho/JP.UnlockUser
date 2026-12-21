@@ -39,7 +39,6 @@ public class TopdeskController(
     [Authorize(Roles = "DevelopTeam,UUGroup,UUAdmin")]
     public async Task<IActionResult> GetAccessRequestCases() => await GetCaseList(true);
     
-
     [HttpGet("case/trail/{number:int}")]
     [Authorize(Roles = "DevelopTeam,ITGroup,UUGroup,UUAdmin")]
     public async Task<IActionResult> GetCaseTrail(int number)
