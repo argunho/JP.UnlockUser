@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using Google.Apis.Admin.Directory.directory_v1.Data;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 using System.Globalization;
@@ -11,10 +12,10 @@ namespace UnlockUser.Server.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
-[Authorize(Roles = "Moderator")]
+[Authorize(Roles = "Moderator,UUGroup,UUAdmin,DevelopTeam")]
 [Authorize(Policy = "NotImpersonating")]
 public class PasswordController(IADService provider, IWebHostEnvironment env,
-    ILocalFileService localFileService, IHelpService helpService, ICredentialsService credinalService, 
+    ILocalFileService localFileService, IHelpService helpService, ICredentialsService credinalService,
     ILocalMailService localMailService, IGoogleService googleService,
     ILogger<PasswordController> logger) : ControllerBase
 {
@@ -50,7 +51,7 @@ public class PasswordController(IADService provider, IWebHostEnvironment env,
         }
     }
 
-    [HttpPost("reset/multiple")] 
+    [HttpPost("reset/multiple")]
     public async Task<IActionResult> SetMultiplePasswords(List<UserFormModel> models)
     {
         try
@@ -188,12 +189,17 @@ public class PasswordController(IADService provider, IWebHostEnvironment env,
         var groups = claims != null && claims.TryGetValue("groups", out var g) && !string.IsNullOrEmpty(g)
                         ? g.Split(',', StringSplitOptions.RemoveEmptyEntries) : [];
 
-        if (!groups.Contains(group, StringComparer.OrdinalIgnoreCase))
-            throw new Exception("Behörigheter saknas!"); // Warning!
-
         // Check current moderators role
         var roles = claims != null && claims.TryGetValue("roles", out var r) && !string.IsNullOrEmpty(r)
                                 ? r.Split(',', StringSplitOptions.RemoveEmptyEntries) : [];
+
+        if (!groups.Contains(group, StringComparer.OrdinalIgnoreCase)
+            || (string.Equals(group, "Politiker", StringComparison.OrdinalIgnoreCase)
+                    && !roles.Contains("UUAdmin", StringComparer.OrdinalIgnoreCase))
+                    && !roles.Contains("Moderator", StringComparer.OrdinalIgnoreCase))
+        {
+            throw new Exception("Behörigheter saknas!"); // Warning!
+        }
 
         // Check current user permission
         if (!roles.Contains("ITGroup", StringComparer.OrdinalIgnoreCase))
@@ -245,7 +251,7 @@ public class PasswordController(IADService provider, IWebHostEnvironment env,
         _logger.LogTrace("Permissions validated. Starting to set a new password for {users} at {dateTime}.",
             string.Join(",", models.Select(s => s.Username).ToList()), DateTime.Now.ToString("g"));
 
-
+        bool uuGroup = !roles.Contains("Moderator", StringComparer.OrdinalIgnoreCase);
         var usersNotFound = new List<string>();
         // Set password to class students
         foreach (var user in models!)
@@ -262,7 +268,7 @@ public class PasswordController(IADService provider, IWebHostEnvironment env,
                 user.Username = userData?.SamAccountName;
             }
 
-            _provider.ResetPassword(user);
+            _provider.ResetPassword(user, uuGroup);
             if (_env.IsProduction())
                 history.Users.Add(user?.Username ?? "");
         }

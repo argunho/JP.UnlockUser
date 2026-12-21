@@ -19,7 +19,7 @@ public class ADService(
     private readonly IMemoryCache _cache = cache;
     private readonly IConfiguration _config = config;
 
-    private readonly string _domain = config["AdParams:Domain"] ?? "";
+    private readonly string _domain = config["ADParams:Domain"] ?? "";
     private readonly string _container = config["AdParams:Container"] ?? "";
 
     #region Find user   
@@ -407,9 +407,12 @@ public class ADService(
 
     #region Security actions
     // Method to reset user password
-    public void ResetPassword(UserFormModel model)
+    public void ResetPassword(UserFormModel model, bool uuGroup = false)
     {
-        using var context = PContexSessionAccess();
+        string authUsername = _config["ADParam:AuthUsername"] ?? "";
+        string authPassword = _config["ADParams:AuthPassword"] ?? "";
+
+        using var context = uuGroup ? GetSecureContext(authUsername, authPassword) : PContexSessionAccess();
         using AuthenticablePrincipal user = UserPrincipal.FindByIdentity(context, model.Username);
         user.SetPassword(model.Password);
         user.Dispose();
@@ -457,7 +460,7 @@ public class ADService(
 
         var authUsername = _config["ADParams:AuthUsername"];
         var authPassword = _config["ADParams:AuthPassword"];
-        using var context = GetContext(authUsername, authPassword);
+        using var context = GetSecureContext(authUsername, authPassword);
         using var user = UserPrincipal.FindByIdentity(
                             context,
                             IdentityType.SamAccountName,
@@ -501,14 +504,14 @@ public class ADService(
             throw new UnauthorizedAccessException("Session credentials are missing or expired. Please sign in again.");
 
         string password = DpapiProtector.Unprotect(protectedPassword);
-        return GetContext(username, password);
+        return GetSecureContext(username, password);
     }
     // end: Validate session credentials before decrypting the stored password - 2026-12-07
 
     // start: Instance context access must read the configured domain and container fields.
-    private PrincipalContext GetContext(
-    string authUsername,
-    string authPassword)
+    private PrincipalContext GetSecureContext(
+        string authUsername,
+        string authPassword)
     {
         if (string.IsNullOrWhiteSpace(_domain))
             throw new ArgumentException("Domain cannot be empty.", nameof(_domain));

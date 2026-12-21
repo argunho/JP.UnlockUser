@@ -27,7 +27,7 @@ public interface IADService
         string action = "add");
 
     PrincipalContext GetContext();
-    void ResetPassword(UserFormModel model);
+    void ResetPassword(UserFormModel model, bool uuGroup = false);
     string UnlockUser(string username);
     DirectorySearcher? UpdatedProparties(DirectorySearcher? result);
     User? GetUserParams(ResultPropertyCollection? props);

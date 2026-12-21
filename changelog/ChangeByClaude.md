@@ -1,5 +1,10 @@
 # UnlockUser
 
+## 2026-12-21 21:42 (Header: group links were not sorted)
+`groups.sort((a, b) => a - b)` subtracted strings, which gives `NaN`, so the group links kept their original order. They are now sorted alphabetically with `localeCompare` on a copy of the array.
+
+- unlockuser.client/src/components/blocks/Header.jsx:149 — modified: `[...groups].sort((a, b) => a.localeCompare(b)).map(...)`
+
 ## 2026-12-21 18:05 (CatalogController.GetModerators: wrong exclusion list, cache mutation)
 `moderatorsUsernames` was built from `managers` (copy-paste), so moderators were not excluded from `employees`. `RemoveAll` ran on the list taken from `IMemoryCache`, which removed managers and moderators from the shared cached `"personal"` list. The employees are now filtered with `Where` against one case-insensitive set of manager and moderator usernames, null items are skipped, and the cached list is left unchanged.
 

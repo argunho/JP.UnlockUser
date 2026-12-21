@@ -146,7 +146,7 @@ const Header = memo(function Header({ disabled, forbidden,supportMode }) {
                                 >Översikt</Button>}
 
                                 {/* Groups */}
-                                {groups.sort((a, b) => a - b)?.map((name, ind) => {
+                                {[...groups].sort((a, b) => a.localeCompare(b)).map((name, ind) => { // 2026-12-21 21:42
                                     return <Button
                                         key={ind}
                                         component={NavLink}
