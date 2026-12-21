@@ -1,5 +1,18 @@
 # UnlockUser
 
+## 2026-12-21 22:16 (Removed "Groups" config section still read in 8 places)
+The `Groups` list in appsettings was replaced by the `PermissionsGroups` dictionary (key = AD security group, value = group name), but 8 places still read `Groups` and got `null`. In `DashboardService.GetGroupsCachedUsers` this threw, so `GET api/data/groups/by/overview/...` returned an empty body for users with open/limited access ("XML Parsing Error: no root element found" in Firefox). All places now use one helper that builds `List<GroupModel>` from `PermissionsGroups` (`Name` = value, `Permission` = key), sorted by name.
+
+- UnlockUser.Server/Extensions/ConfigurationExtension.cs:1-17 — added: `IConfiguration.GetPermissionGroups()`
+- UnlockUser.Server/Services/DashboardService.cs:365 — modified: `GetGroupsCachedUsers` uses `GetPermissionGroups()`
+- UnlockUser.Server/IServices/LocalUserService.cs:65 — modified: `GetPermissionGroups()`
+- UnlockUser.Server/Controllers/AccessController.cs:253 — modified: `GetPermissionGroups()`
+- UnlockUser.Server/Controllers/AuthenticationController.cs:120 — modified: `GetPermissionGroups()`
+- UnlockUser.Server/Controllers/CatalogController.cs:42,69 — modified: `GetPermissionGroups().Select(s => s.Name)`
+- UnlockUser.Server/Controllers/DataController.cs:50 — modified: `GetPermissionGroups()`
+- UnlockUser.Server/Controllers/UserController.cs:192 — modified: `GetPermissionGroups()`
+- UnlockUser.Server/appsettings.Example.json:32 — modified: section `Groups` renamed to `PermissionsGroups` (JSON has no comments, no date marker)
+
 ## 2026-12-21 21:51 (ADService: wrong config key for service account username)
 `ResetPassword` read `ADParam:AuthUsername`, but the section is `ADParams`, so the username was empty and resets by UUGroup/UUAdmin/DevelopTeam failed when connecting to AD. Also removed a `using` that was added by the IDE and is not used.
 
