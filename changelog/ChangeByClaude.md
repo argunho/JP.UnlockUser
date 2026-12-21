@@ -1,5 +1,10 @@
 # UnlockUser
 
+## 2026-12-21 (Access request button: 404 from the requests page)
+The button "Lägg upp godkända behörigheter" used a relative path. From `/topdesk/cases/access/requests` it went to `/topdesk/cases/access/requests/access/request/{id}`, which has no route (404). The path is now absolute, so the button works from both `/topdesk/cases` and `/topdesk/cases/access/requests`.
+
+- unlockuser.client/src/pages/auth/Catalog.jsx:296 — modified: `navigate('/topdesk/cases/access/request/{id}')` (absolute path)
+
 ## 2026-12-21 (Development: group cache from a local file)
 On the local server, loading students (Google) and employees (AD) after every restart was slow. In Development the source data is now saved in a file encrypted with DPAPI (current Windows user) at `Desktop\Jobb\Files\Unlock.bin` (moved there from `%LOCALAPPDATA%\UnlockUser\dev-cache.bin` at the user's request; `Jobb` is not a git repository). The file is outside the project, so it is never published. At login the cache is filled from this file when it is younger than 18 hours. In production nothing changes. AuthenticationController was not changed.
 

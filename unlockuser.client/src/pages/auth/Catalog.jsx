@@ -293,7 +293,7 @@ function Catalog({ label, api, fields, fullWidth, search, modal, download, dropd
                 {/* start: 2026-12-07 - access request case: one button to the page that adds the approved permissions */}
                 {actions && !!model?.accessRequestId && <FormButtons
                     label="Lägg upp godkända behörigheter"
-                    onSubmit={() => navigate(`access/request/${model.accessRequestId}`)}
+                    onSubmit={() => navigate(`/topdesk/cases/access/request/${model.accessRequestId}`)} // 2026-12-21 - absolute path, works from both cases pages
                     props={{ variant: "contained", color: "success" }}
                     disabled={loading || pending} />}
                 {/* end */}
