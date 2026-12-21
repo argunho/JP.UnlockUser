@@ -9,7 +9,7 @@ import { NavLink } from 'react-router-dom';
 import Logotype from '../blocks/Logotype';
 
 // Models
-import { Links } from '../../models/Links';
+import { OpenLinks, ITLinks, UUGroupLinks, DashboardLinks, DevTeamLinks } from '../../models/Links';
 
 // Css
 import '../../assets/css/hidden-menu.css';
@@ -19,7 +19,7 @@ import '../../assets/css/hidden-menu.css';
 const closeAnimationMs = 600;
 // end
 
-function HiddenMenu({ access, developTeam, closing, onClose, onClosed }) { // 2026-11-24 12:01
+function HiddenMenu({ access, dashboard, developTeam, closing, onClose, onClosed }) { // 2026-11-24 12:01
 
     // start: 2026-11-24 12:01
     // Let the slide-out animation finish before the menu is unmounted
@@ -28,18 +28,17 @@ function HiddenMenu({ access, developTeam, closing, onClose, onClosed }) { // 20
         const timer = setTimeout(onClosed, closeAnimationMs);
         return () => clearTimeout(timer);
     }, [closing, onClosed])
+
+    // start: 2026-12-21 15:41 - concat returns a new array, assign it back
+    let links = dashboard ? DashboardLinks : OpenLinks;
+    if(dashboard && access.devTeam)
+        links = links.concat(DevTeamLinks);
+    else if(access.open)
+        links = links.concat(ITLinks);
+
+    if(access.uuGroup)
+        links = links.concat(UUGroupLinks);
     // end
-    // const developer = DecodedClaims()?.roles?.split(",").includes("DevelopTeam"); // 2026-10-19
-
-    // async function switchModerator() {
-    //     const res = await fetchData({ api: `authentication/login-as/kc-group`, method: "post", action: "return" }) ?? {};
-    //     const { token } = res;
-
-    //     if (token) {
-    //         authorize(token);
-    //         navigate(`/search/overview`);
-    //     }
-    // }
 
     return (
         <>
@@ -66,10 +65,7 @@ function HiddenMenu({ access, developTeam, closing, onClose, onClosed }) { // 20
                         {/* end */}
 
                         {/* Loop links */}
-                        {(developTeam ? Links.filter(x => x.developTeam)
-                            : (access?.open ? Links.filter(x => !x.developTeam)
-                                : ((access?.limited ? Links.filter(x => !x.permission)
-                                    : Links.filter(x => !x.access))))).map((link, ind) => { // 2026-10-19
+                        {[...links].sort((a, b) => a.ind - b.ind).map((link, ind) => { // 2026-12-21 15:41
 
                                         const props = { to: link.url };
 

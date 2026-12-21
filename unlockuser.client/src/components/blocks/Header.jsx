@@ -22,7 +22,7 @@ import '../../assets/css/header.css';
 const Header = memo(function Header({ disabled, forbidden,supportMode }) {
 
     const [openMenu, setOpenMenu] = useState(false);
-    const [openDevTeamMenu, setOpenDevTeamMenu] = useState(false);
+    const [openDashboardMenu, setOpenDashboardMenu] = useState(false);
     const [closingMenu, setClosingMenu] = useState(false); // 2026-11-24 12:01 - true while the hidden menu plays its slide-out animation
 
     const navigate = useNavigate();
@@ -35,7 +35,9 @@ const Header = memo(function Header({ disabled, forbidden,supportMode }) {
         {
             open: openAccess,
             limited: limitedAccess,
-            develop: roles.includes("DevelopTeam")
+            uuAdmin: roles.includes("UUAdmin"),
+            uuGroup: roles.includes("UUGroup"),
+            devTeam: roles.includes("DevelopTeam")
         } : null;
 
     // start: 2026-09-08
@@ -67,7 +69,7 @@ const Header = memo(function Header({ disabled, forbidden,supportMode }) {
     })
 
     // start: 2026-11-24 12:01
-    const menuIsOpen = openMenu || openDevTeamMenu;
+    const menuIsOpen = openMenu || openDashboardMenu;
 
     useEffect(() => {
         if (menuIsOpen)
@@ -95,7 +97,7 @@ const Header = memo(function Header({ disabled, forbidden,supportMode }) {
 
     const handleOpenMenu = useCallback(() => {
         setClosingMenu(false);
-        setOpenDevTeamMenu(false)
+        setOpenDashboardMenu(false)
         setOpenMenu((open) => {
             // The blinking links are only shown in the main menu
             if (open && !sessionStorage.getItem("blinked"))
@@ -168,14 +170,14 @@ const Header = memo(function Header({ disabled, forbidden,supportMode }) {
 
                         {/* Navigation develop group button */}
                         {/* start: 2026-11-24 12:01 */}
-                        {access?.develop && <IconButton
+                        {(access?.develop || access?.uuAdmin) && <IconButton
                             variant='outlined'
                             size="large"
                             disabled={disabled}
                             className="nav-btn-develop"
                             sx={{ marginRight: "30px" }}
-                            onClick={() => toggleMenu(setOpenDevTeamMenu)}>
-                            {openDevTeamMenu ? <Close /> : <Construction /> }
+                            onClick={() => toggleMenu(setOpenDashboardMenu)}>
+                            {openDashboardMenu ? <Close /> : <Construction /> }
                         </IconButton>}
 
                         {/* Navigation button */}
@@ -201,7 +203,7 @@ const Header = memo(function Header({ disabled, forbidden,supportMode }) {
                         {/* Hidden menu */}
                         {menuIsOpen && <HiddenMenu
                             access={access}
-                            developTeam={openDevTeamMenu}
+                            dashboard={openDashboardMenu}
                             closing={closingMenu}
                             onClose={closeMenu}
                             onClosed={handleOpenMenu} />}

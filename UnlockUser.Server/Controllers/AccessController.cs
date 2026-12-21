@@ -295,8 +295,8 @@ public class AccessController(
             {
                 try
                 {
-                    var incident = new { processingStatus = new { Id = "da371597-382a-4e29-979e-26b7f75e41dd" } };
-                    await _topdesk.SendData(incident, $"incidents/number/{request.CaseNumber}", "Put");
+
+                    await _topdesk.CaseStatusUpdate(request.CaseNumber, "close");
 
                     var cases = await _localFile.GetEncryptedFile<Dictionary<string, CaseCatalogModel>>("catalogs/cases") ?? [];
                     if (cases.Remove(request.CaseNumber))

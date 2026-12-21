@@ -38,7 +38,7 @@ public class TopdeskController(
     [HttpGet("cases/requests")]
     [Authorize(Roles = "DevelopTeam,UUGroup,UUAdmin")]
     public async Task<IActionResult> GetAccessRequestCases() => await GetCaseList(true);
-    
+
     [HttpGet("case/trail/{number:int}")]
     [Authorize(Roles = "DevelopTeam,ITGroup,UUGroup,UUAdmin")]
     public async Task<IActionResult> GetCaseTrail(int number)
@@ -224,20 +224,9 @@ public class TopdeskController(
 
             if (model.Close)
             {
-                _ = Task.Run(async () =>
-                {
-                    var incident = new
-                    {
-                        processingStatus = new
-                        {
-                            Id = "da371597-382a-4e29-979e-26b7f75e41dd"
-                        }
-                    };
-
-                    await _topdesk.SendData(incident, $"incidents/number/{number}", "Put");
-                    cases.Remove(number);
-                    await _localFile.EncrypteToFile(cases, "catalogs/cases");
-                });
+                await _topdesk.CaseStatusUpdate(number, "close");
+                cases.Remove(number);
+                await _localFile.EncrypteToFile(cases, "catalogs/cases");
             }
 
             return Ok();
@@ -268,11 +257,12 @@ public class TopdeskController(
 
             if (model.Close)
             {
-                await CloseCase(number.ToString());
+                await _topdesk.CaseStatusUpdate(number.ToString(), "close");
             }
 
             return Ok();
-        } catch(Exception ex)
+        }
+        catch (Exception ex)
         {
             return BadRequest(await Error(ex, nameof(UpdateCase)));
         }
@@ -299,7 +289,7 @@ public class TopdeskController(
                     cases.Remove(number);
                     if (close)
                     {
-                        await CloseCase(number);
+                        await topdesk.CaseStatusUpdate(number, "close");
                     }
                 }
                 else
@@ -367,21 +357,7 @@ public class TopdeskController(
         }
     }
 
-    private async Task CloseCase(string number)
-    {
-        _ = Task.Run(async () =>
-        {
-            var status = new CaseStatusUpdateModel
-            {
-                Status = new StatusModel
-                {
-                    Id = "da371597-382a-4e29-979e-26b7f75e41dd" // Stängd
-                }
-            };
-            await _topdesk.SendData(status, $"incidents/number/{number}", "Put");
-        });
-    }
-    
+
     // start: 2026-12-18 - 
     private async Task<IActionResult> GetCaseList(bool onlyRequests)
     {
@@ -487,6 +463,6 @@ public class TopdeskController(
         _logger.LogError("Something went wrong. Error: => {0}. Function: {1}", ex.Message, name);
         return await _help.Error(ex);
     }
-    
+
     #endregion
 }

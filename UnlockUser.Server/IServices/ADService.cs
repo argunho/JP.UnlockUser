@@ -265,7 +265,6 @@ public class ADService(
         return members ?? [];
     }
 
-
     // Get all employee's managers
     public List<Manager> GetUserManagers(User user)
     {
@@ -404,7 +403,6 @@ public class ADService(
 
     public bool CheckManager(string jobTitle) =>
         jobTitle.Contains("chef", StringComparison.CurrentCultureIgnoreCase) || jobTitle.ToLower().Contains("rektor", StringComparison.CurrentCultureIgnoreCase);
-
     #endregion
 
     #region Security actions

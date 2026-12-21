@@ -59,8 +59,14 @@ function AccessGrant() {
         // end
 
         const success = await fetchData({ api: `access/grant/${id}`, method: "post", data: data, action: "success" });
-        if (success) setRequest(prev => ({ ...prev, grantedDate: new Date().toISOString() }));
-
+        if (success) {
+            setRequest(prev => (
+                {
+                    ...prev,
+                    grantedDate: new Date().toISOString()
+                }
+            ));
+        }
     }
 
     const [formState, formAction, pending] = useActionState(onSubmit, { errors: null });
@@ -176,8 +182,8 @@ function AccessGrant() {
                         <FormButtons
                             label="Lägg upp godkända behörigheter"
                             confirmable={true}
-                            loading={loading}
-                            disabled={loading}
+                            loading={loading ?? pending}
+                            disabled={loading ?? pending}
                             props={{ variant: "contained", color: "warning" }} />}
                 </form>
             </section>

@@ -1,5 +1,11 @@
 # UnlockUser
 
+## 2026-12-21 15:41 (HiddenMenu: missing links and wrong order)
+`links.concat(...)` returned a new array that was thrown away, so DevTeam, IT and UUGroup links never appeared in the hidden menu. `sort(s => s.ind)` was not a valid comparator and sorted the imported link arrays in place. The result of `concat` is now assigned back, and the links are sorted by `ind` on a copy.
+
+- unlockuser.client/src/components/menu/HiddenMenu.jsx:32-41 — modified: `links = links.concat(...)` for DevTeamLinks, ITLinks, UUGroupLinks
+- unlockuser.client/src/components/menu/HiddenMenu.jsx:68 — modified: `[...links].sort((a, b) => a.ind - b.ind)`
+
 ## 2026-12-21 (appsettings template without secrets)
 Copy of `appsettings.json` with the secret values removed, so the required settings can be seen without the real keys. `appsettings.json` itself was not changed. The csproj rule `appsettings.*.json` → `CopyToPublishDirectory="Never"` already keeps it out of publish.
 

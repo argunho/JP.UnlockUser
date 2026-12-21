@@ -4,8 +4,9 @@ using System.Text;
 
 namespace UnlockUser.Server.Services;
 
-public partial class TopdeskService(IConfiguration config)
+public partial class TopdeskService(IConfiguration config, ILogger<TopdeskService> logger)
 {
+    private readonly ILogger<TopdeskService> _logger = logger;
     private readonly string _baseURL = config["Topdesk:Url"]!;
     private readonly string _username = config["Topdesk:Username"]!;
     private readonly string _password = config["Topdesk:Password"]!; // 2026-09-24
@@ -65,16 +66,50 @@ public partial class TopdeskService(IConfiguration config)
         }
     }
 
+    public async Task CaseStatusUpdate(string number, string status)
+    {
+        _ = Task.Run(async () =>
+        {
+            string? id = status switch
+            {
+                "close" => "da371597-382a-4e29-979e-26b7f75e41dd",// Stängd
+                _ => null,
+            };
+
+            if (string.IsNullOrEmpty(id))
+            {
+                _logger.LogWarning("Failed attempt to change status to case: {num}. Error: Invalid status value.", number);
+                return;
+            }
+
+            try
+            {
+                var status = new CaseStatusUpdateModel
+                {
+                    Status = new StatusModel
+                    {
+                        Id = id
+                    }
+                };
+                await SendData(status, $"incidents/number/{number}", "Put");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning("Topdesk case {case} status could not be changed: {msg}", number, ex.Message);
+            }
+        });
+    }
+
     #region Helpers
     private HttpRequestMessage GetHttpRequest(string api, HttpMethod method)
     {
-        var uri = Path.Combine(_baseURL, api);      
+        var uri = Path.Combine(_baseURL, api);
         var httpRequest = new HttpRequestMessage(method, uri);
         var credentials = Encoding.ASCII.GetBytes($"{_username}:{_password}");
         httpRequest.Headers.Authorization = new AuthenticationHeaderValue(
             "Basic",
             Convert.ToBase64String(credentials)
-        );  
+        );
         httpRequest.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         return httpRequest;
     }
