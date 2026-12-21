@@ -327,6 +327,7 @@ public class AuthenticationController(IADService provider, IConfiguration config
 
             var userGroups = _provider.GetUserGroups(authorizedUser);
             HashSet<string> roles = [];
+            HashSet<string> groups = [];
 
             bool isUnathorized = false;
 
@@ -343,12 +344,12 @@ public class AuthenticationController(IADService provider, IConfiguration config
             {
                 var rolesByGroup = _config.GetSection("RolesByGroup").Get<Dictionary<string, string>>() ?? [];
                 var accesses = _config.GetSection("Access").Get<Dictionary<string, string>>() ?? [];
-                foreach (var dic in rolesByGroup)
+                foreach (var role in rolesByGroup)
                 {
-                    if (userGroups.Contains(dic.Key, StringComparer.OrdinalIgnoreCase))
+                    if (userGroups.Contains(role.Key, StringComparer.OrdinalIgnoreCase))
                     {
-                        roles.Add(dic.Value);
-                        if (accesses.TryGetValue(dic.Value, out string? access))
+                        roles.Add(role.Value);
+                        if (accesses.TryGetValue(role.Value, out string? access))
                         {
                             claims.Add(new(access, "ok"));
                             hasAccess = true;
@@ -366,28 +367,45 @@ public class AuthenticationController(IADService provider, IConfiguration config
             AuthViewModel? authModel;
             claims.Add(new("Roles", string.Join(",", roles)));
 
-            if(!isUnathorized)
+            if (!isUnathorized)
             {
-                var permissionGroups = _config.GetSection("Groups").Get<List<GroupModel>>();
-                var groups = string.Join(",", permissionGroups!.Select(x => x.Name));
-                permissionGroups?.RemoveAll(x => kcLogin || !userGroups.Contains(x.Permission!)); // 2026-12-17 14:00
-                permissionGroups ??= [];
+                if (!kcLogin)
+                {
+                    var permissionsGroups = _config.GetSection("PermissionsGroups").Get<Dictionary<string, string>>() ?? [];
+                    foreach (var group in permissionsGroups)
+                    {
+                        if (userGroups.Contains(group.Key, StringComparer.OrdinalIgnoreCase))
+                        {
+                            groups.Add(group.Value);
+                        }
+                    }
 
-                var managers = await _localFileService.GetEncryptedFile<List<User>>("catalogs/managers");
-                var currentManager = managers?.FirstOrDefault(x => x.Username != null && x.Username.Equals(authorizedUser?.Name.ToString(), StringComparison.OrdinalIgnoreCase));
-                if (currentManager != null && !kcLogin) // 2026-12-17 14:00
-                    roles.Add("IsManager");
+                    var permissions = _config.GetSection("PermissionsByRoles").Get<Dictionary<string, string>>() ?? [];
+                    foreach (var p in permissions)
+                    {
+                        if (roles.Contains(p.Key, StringComparer.OrdinalIgnoreCase))
+                        {
+                            foreach(var g in p.Value.Split(",").ToList())
+                            {
+                                groups.Add(g);
+                            }
+                        }
+                    }
+                }
 
-                var moderators = await _localFileService.GetEncryptedFile<List<User>>("catalogs/moderators");
-                var currentModerator = kcLogin ? null : moderators?.FirstOrDefault(x => x.Username != null && x.Username.Equals(authorizedUser?.Name.ToString(), StringComparison.OrdinalIgnoreCase)); // 2026-12-17 14:00
+                if (!roles.Contains("IsManager", StringComparer.OrdinalIgnoreCase))
+                {
+                    var managers = await _localFileService.GetEncryptedFile<List<User>>("catalogs/managers");
+                    var currentManager = managers?.FirstOrDefault(x => x.Username != null && x.Username.Equals(authorizedUser?.Name!.ToString(), StringComparison.OrdinalIgnoreCase));
+                    if (currentManager != null && !kcLogin) // 2026-12-17 14:00
+                        roles.Add("IsManager");
+                }
 
                 // Get employees lis by user permissions groups 
                 if (hasAccess)
                     await _dashboardService.GetCachedGroupsUsers();
                 else
-                    await _dashboardService.StoreUsersByGroup(authorizedUser?.Name!.ToString(), currentModerator?.Permissions?.Groups);
-
-
+                    await _dashboardService.StoreUsersByGroup(authorizedUser?.Name!.ToString(), [.. groups]);
 
                 // Save hashed credentials in session to validate user on other requests
                 if (_session != null)
@@ -397,9 +415,8 @@ public class AuthenticationController(IADService provider, IConfiguration config
                     _session.SetString("adminUsername", model.Username);
                 }
 
-                claims.Add(new("Groups", groups));
-                claims.Add(new("Permissions", string.Join(',', currentModerator?.Permissions?.Groups ?? []))); 
-                authModel = ConfigureAuthModel(claims, [.. roles], permissionGroups?.FirstOrDefault()?.Name);
+                claims.Add(new("Permissions", string.Join(',', groups)));
+                authModel = ConfigureAuthModel(claims, [.. roles], groups?.FirstOrDefault());
             }
             else
                 authModel = ConfigureAuthModel(claims, [.. roles], "None");

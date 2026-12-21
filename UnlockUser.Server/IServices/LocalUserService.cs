@@ -94,8 +94,7 @@ public class LocalUserService(ILocalFileService localFileService,
                     groupsByUsername[username] = userGroups;
                 }
 
-                bool groupAlreadyAdded = userGroups.Count > 0 && userGroups.Any(x => string.Equals(x.Name, group.Name, StringComparison.OrdinalIgnoreCase) &&
-                                    string.Equals(x.Group, group.Group, StringComparison.OrdinalIgnoreCase));
+                bool groupAlreadyAdded = userGroups.Count > 0 && userGroups.Any(x => string.Equals(x.Name, group.Name, StringComparison.OrdinalIgnoreCase)); // 2026-12-21 16:56 - duplicate check by Name only, Group is not needed
 
                 if (!groupAlreadyAdded)
                     userGroups.Add(group);

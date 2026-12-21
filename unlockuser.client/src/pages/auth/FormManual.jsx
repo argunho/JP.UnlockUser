@@ -1,4 +1,4 @@
-import { useActionState, use, useState } from 'react';
+import { useActionState, use, useState, useEffect } from 'react'; // 2026-12-21 17:37
 
 // Installed
 import { TextField, FormControl, FormControlLabel, Checkbox } from '@mui/material';
@@ -13,7 +13,9 @@ import Message from '../../components/blocks/Message';
 
 // Storage
 import { FetchContext } from './../../storage/FetchContext';
-import { Claim } from './../../functions/DecodedToken';
+
+// Services
+import { ApiRequest } from '../../services/ApiRequest'; // 2026-12-21 17:37
 
 const checkboxes = {
     popup: {
@@ -33,7 +35,23 @@ function FormManual({ api, label, checkbox, groups }) {
     const navigate = useNavigate();
     const { loading } = useOutletContext();
 
-    const groupNames = groups ? Claim("groups") : null;;
+    // start: 2026-12-21 17:37
+    // All permission groups from the server config (the "groups" claim is no longer in the token)
+    const [groupNames, setGroupNames] = useState([]);
+
+    useEffect(() => {
+        if (!groups)
+            return;
+
+        async function getGroups() {
+            const res = await ApiRequest("catalog/groups");
+            if (res && Array.isArray(res))
+                setGroupNames(res);
+        }
+
+        getGroups();
+    }, [groups]);
+    // end
 
     async function onSubmit(previous, fd) {
         const data = {
@@ -93,7 +111,7 @@ function FormManual({ api, label, checkbox, groups }) {
             {/* Group list */}
             {groups && <>
                 <p className="checkbox-label">Visa för behörighets grupper</p>
-                {groupNames?.split(',').map(group => <FormControlLabel
+                {groupNames.map(group => <FormControlLabel /* 2026-12-21 17:37 */
                     key={group}
                     className="checkbox"
                     control={<Checkbox

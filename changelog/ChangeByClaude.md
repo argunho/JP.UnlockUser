@@ -1,5 +1,12 @@
 # UnlockUser
 
+## 2026-12-21 16:56 (LocalUserService: duplicate group check by Name only)
+`GroupModel.Group` from the `Groups` config was read only in the duplicate check, together with `Name`. Only `Name` is used after that, and config names are unique, so the check now compares `Name` only.
+
+- UnlockUser.Server/IServices/LocalUserService.cs:97 — modified: removed `x.Group == group.Group` from `groupAlreadyAdded`
+- UnlockUser.Server/Models/GruopModel.cs:5 — deleted: `public string? Group { get; set; }` (2026-12-21 16:57, no longer read anywhere; the user removed `Group` from appsettings.json)
+- UnlockUser.Server/appsettings.Example.json:35,40,45 — deleted: `"Group"` keys in the `Groups` array (2026-12-21 17:00)
+
 ## 2026-12-21 15:41 (HiddenMenu: missing links and wrong order)
 `links.concat(...)` returned a new array that was thrown away, so DevTeam, IT and UUGroup links never appeared in the hidden menu. `sort(s => s.ind)` was not a valid comparator and sorted the imported link arrays in place. The result of `concat` is now assigned back, and the links are sorted by `ind` on a copy.
 
