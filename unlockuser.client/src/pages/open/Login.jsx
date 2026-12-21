@@ -27,7 +27,7 @@ function Login() {
   const { response, fetchData, handleResponse } = use(FetchContext);
 
   const navigate = useNavigate();
-  const { moderators, managers } = useLoaderData() ?? [];
+  const { moderators, managers, employees } = useLoaderData() ?? [];
   const { id } = useParams();
 
 
@@ -68,6 +68,7 @@ function Login() {
   const methods = id ? [
     { value: "moderators", label: "Moderators", list: moderators ?? [], color: "primary", login: "moderator" },
     { value: "managers", label: "Managers", list: managers ?? [], color: "warning", login: "manager" },
+    { value: "employees", label: "Anställda", list: employees, color: "secondary", login: "anställd" },
     { value: "kc", label: "KC", list: [], color: "secondary", login: "kontaktcenter" },
     { value: "", label: "Egen", list: [], color: "default" }
   ] : [];

@@ -1,5 +1,10 @@
 # UnlockUser
 
+## 2026-12-21 18:05 (CatalogController.GetModerators: wrong exclusion list, cache mutation)
+`moderatorsUsernames` was built from `managers` (copy-paste), so moderators were not excluded from `employees`. `RemoveAll` ran on the list taken from `IMemoryCache`, which removed managers and moderators from the shared cached `"personal"` list. The employees are now filtered with `Where` against one case-insensitive set of manager and moderator usernames, null items are skipped, and the cached list is left unchanged.
+
+- UnlockUser.Server/Controllers/CatalogController.cs:230-249 — modified: exclusion set from `managers` + `moderators`, `Where` filter instead of `RemoveAll`, null check
+
 ## 2026-12-21 16:56 (LocalUserService: duplicate group check by Name only)
 `GroupModel.Group` from the `Groups` config was read only in the duplicate check, together with `Name`. Only `Name` is used after that, and config names are unique, so the check now compares `Name` only.
 

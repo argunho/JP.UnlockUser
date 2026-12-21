@@ -227,7 +227,28 @@ public class CatalogController(ILocalFileService localFileService, IHelpService 
                 Secondary = s.Office
             });
 
-            return Ok( new { moderators, managers });
+            // start: 2026-12-21 18:05
+            _cache.TryGetValue("personal", out List<UserViewModel?>? collectionEmployees);
+            List<ViewModel> employees = [];
+            if (collectionEmployees?.Count > 0)
+            {
+                // Filter with Where so the cached list itself is not modified
+                var excluded = managers.Select(s => s.Id)
+                    .Concat(moderators.Select(s => s.Id))
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                employees.AddRange(collectionEmployees
+                    .Where(x => x != null && !excluded.Contains(x.Username))
+                    .Select(s => new ViewModel
+                    {
+                        Id = s!.Username,
+                        Primary = s.DisplayName,
+                        Secondary = s.Office
+                    }));
+            }
+            // end
+
+            return Ok( new { moderators, managers, employees });
         }
         catch (Exception ex)
         {
