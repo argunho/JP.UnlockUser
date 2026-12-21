@@ -362,13 +362,7 @@ public class DashboardService(
     {
         var groupModels = new List<UserViewModel>();
 
-        List<string?> groups = [.. _config.
-                   GetSection("Groups")
-                   .Get<List<GroupModel>>()?
-                   .Select(s => s.Name)!
-                   .Where(x => !string.IsNullOrWhiteSpace(x))
-                   .Cast<string>()!
-         ];
+        List<string?> groups = [.. _config.GetPermissionGroups().Select(s => s.Name)]; // 2026-12-21 22:16 - "Groups" section was removed, read "PermissionsGroups"
 
         foreach (var group in groups)
         {

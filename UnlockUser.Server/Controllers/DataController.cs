@@ -47,7 +47,7 @@ public class DataController(IHelpService helpService, ICredentialsService creden
             List<string> sessionUserGroups = [.. claims!["permissions"].Split(',')]!;
 
             // Employee groups where each group has its own password management permissions
-            List<GroupModel> groups = _config.GetSection("Groups").Get<List<GroupModel>>() ?? [];
+            List<GroupModel> groups = _config.GetPermissionGroups(); // 2026-12-21 22:16
 
             claims.TryGetValue("username", out var username);
 

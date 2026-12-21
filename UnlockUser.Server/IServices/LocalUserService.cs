@@ -62,7 +62,7 @@ public class LocalUserService(ILocalFileService localFileService,
         #endregion
 
         #region Get employees        
-        var groups = _config.GetSection("Groups").Get<List<GroupModel>>();
+        var groups = _config.GetPermissionGroups(); // 2026-12-21 22:16
         var currentModerators = await _localFileService.GetEncryptedFile<List<UserViewModel>>("catalogs/moderators") ?? [];
         var currentSchools = await _localFileService.GetEncryptedFile<List<School>>("catalogs/schools");
 

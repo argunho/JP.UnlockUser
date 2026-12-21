@@ -39,7 +39,7 @@ public class CatalogController(ILocalFileService localFileService, IHelpService 
 
             // Guard against a missing/unreadable catalogs/politicians file (was throwing NRE in production and returning an empty response) — 2026-09-02 13:17
             var politicians = (await _localFileService.GetEncryptedFile<List<User>>("catalogs/politicians"))?.Select(s => new UserViewModel(s)).ToList() ?? [];
-            var groups = _config.GetSection("Groups").Get<List<GroupModel>>()?.Select(s => s.Name).ToList();
+            var groups = _config.GetPermissionGroups().Select(s => s.Name).ToList(); // 2026-12-21 22:16
             var schools = await SchoolsFromFile();
             var roles = (_credentials.IsUserInRole("DevelopTeam") || _credentials.IsUserInRole("UUAdmin")) ? _config.GetSection("Roles").Get<Dictionary<string, string>>() : null;
 
@@ -66,7 +66,7 @@ public class CatalogController(ILocalFileService localFileService, IHelpService 
     [Authorize(Roles = "DevelopTeam,ITGroup,UUGroup,UUAdmin")]
     public async Task<IActionResult> GetGroups()
     {
-        var groups = _config.GetSection("Groups").Get<List<GroupModel>>()?.Select(s => s.Name).ToList();
+        var groups = _config.GetPermissionGroups().Select(s => s.Name).ToList(); // 2026-12-21 22:16
         return Ok(groups);
     }
 

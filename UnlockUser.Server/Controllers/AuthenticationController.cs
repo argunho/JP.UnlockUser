@@ -117,7 +117,7 @@ public class AuthenticationController(IADService provider, IConfiguration config
             _session!.SetString("suppGroupName", suppGroupName);
             _session!.SetString("suppPermissions", _session!.GetString("permissions") ?? "");
 
-            var permissionGroups = _config.GetSection("Groups").Get<List<GroupModel>>() ?? [];
+            var permissionGroups = _config.GetPermissionGroups(); // 2026-12-21 22:16
             var groups = string.Join(",", permissionGroups.Select(x => x.Name));
 
             // start: 2026-09-24

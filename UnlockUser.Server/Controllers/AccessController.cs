@@ -250,7 +250,7 @@ public class AccessController(
                     return Ok(Warning($"Behörigheterna har redan lagts upp {request.GrantedDate:g} av {request.GrantedBy}."));
 
                 // 1. AD security groups, only for the approved groups
-                var groupsConfig = _config.GetSection("Groups").Get<List<GroupModel>>() ?? [];
+                var groupsConfig = _config.GetPermissionGroups(); // 2026-12-21 22:16
                 foreach (var group in request.ApprovedGroups)
                 {
                     var securityGroup = groupsConfig.FirstOrDefault(x => string.Equals(x.Name, group, StringComparison.OrdinalIgnoreCase))?.Permission;

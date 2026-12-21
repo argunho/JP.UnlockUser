@@ -189,7 +189,7 @@ public class UserController(IADService provider, IConfiguration config, ILocalFi
     [Authorize(Roles = "DevelopTeam,ITGroup,UUGroup,UUAdmin")]
     public List<string?> GetGroups()
     {
-        var groups = _config.GetSection("Groups").Get<List<GroupModel>>() ?? [];
+        var groups = _config.GetPermissionGroups(); // 2026-12-21 22:16
         if (groups.Count > 0)
             return [.. groups.Select(x => x.Name)];
 
