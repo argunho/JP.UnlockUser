@@ -16,7 +16,7 @@ public class UserViewModel : User
         if (user != null)
         {
             Username = user?.Username;
-            DisplayName = GetDisplayname(user!.DisplayName!);
+            DisplayName = GetDisplayName(user!.DisplayName!); // 2026-12-22 14:45 - renamed (spelling)
             IdentityNumber = user?.IdentityNumber;
             Email = user?.Email;
             Manager = user?.Manager;
@@ -53,7 +53,7 @@ public class UserViewModel : User
         return username.ToString();
     }
 
-    private string? GetDisplayname(string displayName)
+    private string? GetDisplayName(string displayName) // 2026-12-22 14:45 - renamed (spelling)
     {
         if (string.Equals(Username, "unlockUser", StringComparison.OrdinalIgnoreCase))
             return "Unlock User";

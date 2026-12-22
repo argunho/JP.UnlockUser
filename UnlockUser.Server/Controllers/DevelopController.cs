@@ -5,15 +5,15 @@ namespace UnlockUser.Server.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
-public class DevelopeController(IADService provider, IMemoryCache memoryCache, IGoogleService googleService, 
-    IWebHostEnvironment env, DashboardService dashboardService, ILogger<DevelopeController> logger) : ControllerBase // 2026-12-21 - dashboardService
+public class DevelopController(IADService provider, IMemoryCache memoryCache, IGoogleService googleService,  // 2026-12-22 14:45 - renamed (spelling)
+    IWebHostEnvironment env, DashboardService dashboardService, ILogger<DevelopController> logger) : ControllerBase // 2026-12-21 - dashboardService // 2026-12-22 14:45 - renamed (spelling)
 {
     private readonly DashboardService _dashboardService = dashboardService; // 2026-12-21
     private readonly IADService _provider = provider;
     private readonly IMemoryCache _cache = memoryCache;
     private readonly IGoogleService _googleService = googleService;
     private readonly IWebHostEnvironment _env = env;
-    private readonly ILogger<DevelopeController> _logger = logger;
+    private readonly ILogger<DevelopController> _logger = logger; // 2026-12-22 14:45 - renamed (spelling)
 
     #region GET Unathorized
     [HttpGet("students")]

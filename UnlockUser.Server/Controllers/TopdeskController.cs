@@ -226,7 +226,7 @@ public class TopdeskController(
             {
                 await _topdesk.CaseStatusUpdate(number, "close");
                 cases.Remove(number);
-                await _localFile.EncrypteToFile(cases, "catalogs/cases");
+                await _localFile.EncryptToFile(cases, "catalogs/cases"); // 2026-12-22 14:45 - renamed (spelling)
             }
 
             return Ok();
@@ -295,7 +295,7 @@ public class TopdeskController(
                 else
                     return Ok(_help.NotFound("Ärende"));
 
-                await _localFile.EncrypteToFile(cases, "catalogs/cases");
+                await _localFile.EncryptToFile(cases, "catalogs/cases"); // 2026-12-22 14:45 - renamed (spelling)
             }
             catch (Exception ex)
             {
@@ -349,7 +349,7 @@ public class TopdeskController(
 
             var cases = await _localFile.GetEncryptedFile<Dictionary<string, CaseCatalogModel>>("catalogs/cases") ?? [];
             cases.Add(number, model);
-            await _localFile.EncrypteToFile(cases, "catalogs/cases");
+            await _localFile.EncryptToFile(cases, "catalogs/cases"); // 2026-12-22 14:45 - renamed (spelling)
         }
         catch (Exception ex)
         {
@@ -399,7 +399,7 @@ public class TopdeskController(
                             {
                                 cases.Remove(caseNumber);
                             }
-                            await _localFile.EncrypteToFile(cases, "catalogs/cases");
+                            await _localFile.EncryptToFile(cases, "catalogs/cases"); // 2026-12-22 14:45 - renamed (spelling)
                         }
                     }
                     catch (Exception ex)
@@ -440,7 +440,7 @@ public class TopdeskController(
                 }
 
                 if (linked)
-                    await _localFile.EncrypteToFile(cases, "catalogs/cases");
+                    await _localFile.EncryptToFile(cases, "catalogs/cases"); // 2026-12-22 14:45 - renamed (spelling)
             }
             // end
 

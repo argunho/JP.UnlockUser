@@ -1,5 +1,4 @@
 ﻿using Microsoft.Extensions.Caching.Memory;
-using Newtonsoft.Json.Linq;
 using System.Diagnostics;
 using System.DirectoryServices;
 using System.DirectoryServices.AccountManagement;
@@ -9,6 +8,7 @@ namespace UnlockUser.Server.IServices;
 public class ADService(
     IHttpContextAccessor httpContextAccessor,
     ILocalFileService localFileService,
+    IHelp helpService,
     IMemoryCache cache,
     IConfiguration config
     ) : IADService // Help class inherit an interface and this class is a provider to use interface methods into another controller
@@ -16,6 +16,7 @@ public class ADService(
 
     private readonly IHttpContextAccessor _httpContextAccessor = httpContextAccessor;
     private readonly ILocalFileService _localFileService = localFileService;
+    private readonly IHelp _helpService = helpService;
     private readonly IMemoryCache _cache = cache;
     private readonly IConfiguration _config = config;
 
@@ -132,7 +133,7 @@ public class ADService(
         _cache.TryGetValue(group, out List<User>? users);
         if (employees == null)
         {
-            var employeesByGroup = await GetEmployesByGroupName();
+            var employeesByGroup = await GetEmployeesByGroupName();
             if (employeesByGroup.Count > 0)
             {
                 foreach (var groupName in employeesByGroup.Keys)
@@ -215,7 +216,7 @@ public class ADService(
     }
 
     // Get users by group name
-    public async Task<Dictionary<string, List<User>>> GetEmployesByGroupName()
+    public async Task<Dictionary<string, List<User>>> GetEmployeesByGroupName()
     {
         Dictionary<string, List<User>> users = new()
         {
@@ -230,7 +231,7 @@ public class ADService(
         if (search == null)
             return users;
 
-        DirectorySearcher? res = UpdatedProparties(search);
+        DirectorySearcher? res = UpdatedProperties(search); // 2026-12-22 14:45 - renamed (spelling)
         res.PropertiesToLoad.Add("memberOf");
 
         res.PageSize = 1000;
@@ -245,7 +246,7 @@ public class ADService(
             if (user == null)
                 continue;
             var properties = props["memberOf"].OfType<string>() ?? [];
-            //bool isInPoliticianGroup = properties.Any(x => x.Contains("Ciceron-Assistentanvändare", StringComparison.OrdinalIgnoreCase));
+
             if (user.ElectedRepresentative)
                 users["politiker"].Add(user);
             else
@@ -279,7 +280,7 @@ public class ADService(
             try
             {
                 search.Filter = String.Format("distinguishedName={0}", userManager);
-                search = UpdatedProparties(search);
+                search = UpdatedProperties(search); // 2026-12-22 14:45 - renamed (spelling)
                 ResultPropertyCollection? properties = search.FindOne().Properties;
 
                 if (properties != null)
@@ -320,7 +321,7 @@ public class ADService(
     public PrincipalContext GetContext()
         => new(ContextType.Domain, _domain, _container);
 
-    public DirectorySearcher? UpdatedProparties(DirectorySearcher? result)
+    public DirectorySearcher? UpdatedProperties(DirectorySearcher? result) // 2026-12-22 14:45 - renamed (spelling)
     {
         if (result == null)
             return result;
@@ -403,6 +404,20 @@ public class ADService(
 
     public bool CheckManager(string jobTitle) =>
         jobTitle.Contains("chef", StringComparison.CurrentCultureIgnoreCase) || jobTitle.ToLower().Contains("rektor", StringComparison.CurrentCultureIgnoreCase);
+
+    public string SetUsername(GoogleUserModel? user = null, string? email = null)
+    {
+        var organization = user?.Organizations != null ? user.Organizations?.FirstOrDefault() : null;
+        var username = organization != null ? user!.ExternalIds?.FirstOrDefault()?.Value : null;
+
+        if (string.IsNullOrEmpty(username) || !_helpService.CheckUsername(username))
+        {
+            email ??= !string.IsNullOrEmpty(user.PrimaryEmail) ? user.PrimaryEmail : "";
+            var adUser = FindUserByEmail(email);
+            username = adUser?.SamAccountName;
+        }
+        return username!;
+    }
     #endregion
 
     #region Security actions
@@ -412,7 +427,7 @@ public class ADService(
         string authUsername = _config["ADParams:AuthUsername"] ?? ""; // 2026-12-21 21:51
         string authPassword = _config["ADParams:AuthPassword"] ?? "";
 
-        using var context = uuGroup ? GetSecureContext(authUsername, authPassword) : PContexSessionAccess();
+        using var context = uuGroup ? GetSecureContext(authUsername, authPassword) : PContextSessionAccess(); // 2026-12-22 14:45 - renamed (spelling)
         using AuthenticablePrincipal user = UserPrincipal.FindByIdentity(context, model.Username);
         user.SetPassword(model.Password);
         user.Dispose();
@@ -421,7 +436,7 @@ public class ADService(
     // Method to unlock user
     public string UnlockUser(string username)
     {
-        using var context = PContexSessionAccess();
+        using var context = PContextSessionAccess(); // 2026-12-22 14:45 - renamed (spelling)
         using AuthenticablePrincipal user = UserPrincipal.FindByIdentity(context, username);
         if (user == null)
             return $"Användaren {username} hittades inte."; // User not found
@@ -493,7 +508,7 @@ public class ADService(
     #region Helpers
     // Context to build a connection with credentials to local host
     // start: Validate session credentials before decrypting the stored password.
-    private PrincipalContext PContexSessionAccess()
+    private PrincipalContext PContextSessionAccess() // 2026-12-22 14:45 - renamed (spelling)
     {
         var session = _httpContextAccessor.HttpContext?.Session
             ?? throw new InvalidOperationException("The current HTTP session is unavailable.");
@@ -533,7 +548,7 @@ public class ADService(
     [Obsolete]
     public List<User> GetUsers(DirectorySearcher? result, string? groupName)
     {
-        result = UpdatedProparties(result);
+        result = UpdatedProperties(result); // 2026-12-22 14:45 - renamed (spelling)
         List<User> users = [];
 
         List<SearchResult> list = [.. result.FindAll().OfType<SearchResult>()];

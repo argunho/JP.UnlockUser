@@ -1,5 +1,31 @@
 # UnlockUser
 
+## 2026-12-22 14:45 (Spelling of method, class and file names)
+Misspelled English names were renamed everywhere they are declared and called: `EncrypteToFile` → `EncryptToFile`, `PContexSessionAccess` → `PContextSessionAccess`, `PathnameReadOnlyOwerwrite` → `PathnameReadOnlyOverwrite`, `StudentsPasswordChenge` → `StudentsPasswordChange`, `UpdatePaswords` → `UpdatePasswords`, `UpdatedProparties` → `UpdatedProperties`, `DeleteCachedMinne` → `DeleteCachedMemory` (Swedish word), `GetDisplayname` → `GetDisplayName`, `DevelopeController` → `DevelopController` (route changes from `api/develope/...` to `api/develop/...`, the client does not call it). `GetEmployesByGroupName` was already renamed by the user. Each changed line is marked `// 2026-12-22 14:45 - renamed (spelling)`.
+
+- UnlockUser.Server/Controllers/DevelopeController.cs → Controllers/DevelopController.cs — renamed file; modified lines 8, 9, 16
+- UnlockUser.Server/Models/GruopModel.cs → Models/GroupModel.cs — renamed file
+- UnlockUser.Server/FormModels/PermissionFormModel .cs → FormModels/PermissionFormModel.cs — renamed file (extra space removed)
+- UnlockUser.Server/Interface/ILocalFileService.cs:6 — modified
+- UnlockUser.Server/Interface/IGoogleService.cs:8 — modified
+- UnlockUser.Server/Interface/IADService.cs:31 — modified
+- UnlockUser.Server/IServices/LocalFileService.cs:56,63,81,261 — modified
+- UnlockUser.Server/IServices/ADService.cs:233,282,323,415,424,496,536 — modified
+- UnlockUser.Server/IServices/GoogleService.cs:209 — modified
+- UnlockUser.Server/IServices/LocalUserService.cs:30,60,61,227 — modified
+- UnlockUser.Server/Services/DashboardService.cs:418 — modified
+- UnlockUser.Server/Services/TaskScheduleService.cs:47 — modified
+- UnlockUser.Server/ViewModels/UserViewModel.cs:19,56 — modified
+- UnlockUser.Server/Controllers/AccessController.cs:189,286,303,444,467,577,809 — modified
+- UnlockUser.Server/Controllers/ArticleController.cs:116,151,190,229,258 — modified
+- UnlockUser.Server/Controllers/CatalogController.cs:295,325,358,390 — modified
+- UnlockUser.Server/Controllers/DataController.cs:201,202,306 — modified
+- UnlockUser.Server/Controllers/ManualController.cs:70,105,144,173 — modified
+- UnlockUser.Server/Controllers/PasswordController.cs:43,60,85,158,159,295,303,315,373,436 — modified
+- UnlockUser.Server/Controllers/PermissionsController.cs:58,105 — modified
+- UnlockUser.Server/Controllers/TopdeskController.cs:229,298,352,402,443 — modified
+- UnlockUser.Server/Controllers/UserController.cs:309 — modified
+
 ## 2026-12-22 11:59 (Renew one shared group cache by key)
 `POST api/data/renew/cache/by/{key}` handled only personal keys `group:username`; a shared key such as `studenter` did nothing. A key without `:` is now checked against `PermissionsGroups` and only that group is renewed: `studenter` loads only from Google, `personal`/`politiker` only from AD, other cached groups are not touched. Uses the same `cache-groups` lock as the full refresh.
 

@@ -1,11 +1,9 @@
-﻿using GoogleUserModel = Google.Apis.Admin.Directory.directory_v1.Data.User;
-
-namespace UnlockUser.Server.Interface;
+﻿namespace UnlockUser.Server.Interface;
 
 public interface IGoogleService
 {
-    Task<List<UserViewModel?>> GetStudentsFromGoogleApi();
-    Task UpdatePaswords(List<UserFormModel> models);
+    Task<List<UserViewModel?>> GetStudentsFromGoogleApi(bool renew = false);
+    Task UpdatePasswords(List<UserFormModel> models); // 2026-12-22 14:45 - renamed (spelling)
     Task<List<GoogleUserModel>> GetUsers();
     Task<GoogleUserModel?> GetUser(string email);
 }

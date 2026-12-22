@@ -44,7 +44,7 @@ public class TaskScheduleService(IServiceScopeFactory scope,
                         // Clean history file from old histories
                         var histories = await _localFileService.GetEncryptedFile<List<FileViewModel>>("catalogs/histories");
                         histories = [.. histories!.Where(x => Convert.ToDateTime(x.Date) >= cutOffDate)];
-                        await _localFileService.EncrypteToFile(histories, "catalogs/histories");
+                        await _localFileService.EncryptToFile(histories, "catalogs/histories"); // 2026-12-22 14:45 - renamed (spelling)
 
                         // Remove old files
                         var logs = Directory.GetFiles(@"wwwroot/logs", "*.txt", SearchOption.AllDirectories).ToList();

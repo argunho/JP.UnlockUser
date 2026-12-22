@@ -33,6 +33,7 @@ public class UserController(IADService provider, IConfiguration config, ILocalFi
             // start: Replace repeated controller recursion with one cache refresh and lookup.
             var cacheKey = group.ToLower();
 
+            // Local method
             UserViewModel? FindUser(List<UserViewModel>? users) =>
                 users?.FirstOrDefault(x => x.Username == key)
                 ?? users?.FirstOrDefault(x => x.Email == key);
@@ -51,6 +52,8 @@ public class UserController(IADService provider, IConfiguration config, ILocalFi
 
             if (user != null)
             {
+                if (string.IsNullOrEmpty(user.Username))
+                    user.Username = _provider.SetUsername(email: user.Email);
                 user.IsLocked = _provider.UserIsLocked(user.Username);
                 return Ok(user);
             }
@@ -306,7 +309,7 @@ public class UserController(IADService provider, IConfiguration config, ILocalFi
                 });
             }
 
-            await _localFile.EncrypteToFile(statistics, "catalogs/statistics");
+            await _localFile.EncryptToFile(statistics, "catalogs/statistics"); // 2026-12-22 14:45 - renamed (spelling)
         }
         catch (Exception ex)
         {

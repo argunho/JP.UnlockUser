@@ -19,16 +19,17 @@ public interface IADService
 
     DirectorySearcher GetMembers(string? groupName);
     Task<List<User>> GetUsersByGroupNameFilteredByUserPermissions(string group, string? username = null, List<string>? managers = null);
-    Task<Dictionary<string, List<User>>> GetEmployesByGroupName();
+    Task<Dictionary<string, List<User>>> GetEmployeesByGroupName();
     List<string> GetSecurityGroupMembers(string? groupName);
     List<Manager> GetUserManagers(User user);
     string ManageSecurityGroupMembership(string username, string groupName,
         string action = "add");
+    string SetUsername(GoogleUserModel? user = null, string? email = null);
 
     PrincipalContext GetContext();
     void ResetPassword(UserFormModel model, bool uuGroup = false);
     string UnlockUser(string username);
-    DirectorySearcher? UpdatedProparties(DirectorySearcher? result);
+    DirectorySearcher? UpdatedProperties(DirectorySearcher? result); // 2026-12-22 14:45 - renamed (spelling)
     User? GetUserParams(ResultPropertyCollection? props);
     bool CheckManager(string jobTitle);
 

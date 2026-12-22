@@ -36,7 +36,7 @@ function CacheMemory() {
 
     async function onRefresh(key, ind) {
         console.log(key, ind, encodeURIComponent(key))
-        setSelected(ind);
+        setSelected(`${key}-${ind}`);
         await fetchData({ api: `data/renew/cache/by/${encodeURIComponent(key)}`, method: "post", action: "done" });
         revalidator.revalidate();
     }
@@ -121,14 +121,6 @@ function CacheMemory() {
                                 <TableCell align="right">{entry.count ?? "–"}</TableCell>
                                 {/* start: 2026-11-24 14:10 */}
                                 <TableCell align="right">
-                                    <Tooltip title="Uppdatera cached minne" classes={{
-                                        tooltip: "tooltip-info",
-                                        arrow: "tooltip-arrow-info"
-                                    }} placement="left" arrow>
-                                        <IconButton size="small" color="primary" onClick={() => onRefresh(entry.key, ind)}>
-                                            {(selected && pending) ? <CircularProgress size={22} /> : <Refresh fontSize="small" />}
-                                        </IconButton>
-                                    </Tooltip>
                                     {confirmKey === entry.key ? <>
                                         <Tooltip title="Ta bort" arrow>
                                             <IconButton size="small" color="error" onClick={() => onRemove(entry.key, ind)}>
@@ -140,16 +132,26 @@ function CacheMemory() {
                                                 <Close fontSize="small" />
                                             </IconButton>
                                         </Tooltip>
-                                    </> : <Tooltip title="Ta bort från cacheminnet" classes={{
-                                        tooltip: "tooltip-red",
-                                        arrow: "tooltip-arrow-red"
-                                    }} arrow>
-                                        <span>
-                                            <IconButton size="small" color="error" disabled={pending || loading} onClick={() => setConfirmKey(entry.key)}>
-                                                {(selected && pending) ? <CircularProgress size={22} /> : <DeleteOutline fontSize="small" />}
+                                    </> : <>
+                                        <Tooltip title="Uppdatera cached minne" classes={{
+                                            tooltip: "tooltip-info",
+                                            arrow: "tooltip-arrow-info"
+                                        }} placement="left" arrow>
+                                            <IconButton size="small" color="primary" disabled={pending || loading} onClick={() => onRefresh(entry.key, ind)}>
+                                                {(selected === `${entry.key}-${ind}` && pending) ? <CircularProgress size={16} /> : <Refresh fontSize="small" />}
                                             </IconButton>
-                                        </span>
-                                    </Tooltip>}
+                                        </Tooltip>
+                                        <Tooltip title="Ta bort från cacheminnet" classes={{
+                                            tooltip: "tooltip-red",
+                                            arrow: "tooltip-arrow-red"
+                                        }} arrow>
+                                            <span>
+                                                <IconButton size="small" color="error" disabled={pending || loading} onClick={() => setConfirmKey(entry.key)}>
+                                                    {(entry.key === confirmKey && pending) ? <CircularProgress size={16} color="error" /> : <DeleteOutline fontSize="small" />}
+                                                </IconButton>
+                                            </span>
+                                        </Tooltip>
+                                    </>}
                                 </TableCell>
                                 {/* end */}
                             </TableRow>

@@ -53,14 +53,14 @@ public class LocalFileService(
         return JsonConvert.DeserializeObject<T>(json);
     }
 
-    public async Task EncrypteToFile<T>(T? data, string fileName)
+    public async Task EncryptToFile<T>(T? data, string fileName) // 2026-12-22 14:45 - renamed (spelling)
     {
         try
         {
             if (data == null)
                 return;
 
-            string path = PathnameReadOnlyOwerwrite(fileName);
+            string path = PathnameReadOnlyOverwrite(fileName); // 2026-12-22 14:45 - renamed (spelling)
 
             await Task.Delay(1000);
 
@@ -78,7 +78,7 @@ public class LocalFileService(
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "{method} failed for {fileName}. Ensure the application identity has Modify permission on the data directory.", nameof(EncrypteToFile), fileName);
+            _logger.LogError(ex, "{method} failed for {fileName}. Ensure the application identity has Modify permission on the data directory.", nameof(EncryptToFile), fileName); // 2026-12-22 14:45 - renamed (spelling)
             throw;
         }
     }
@@ -258,7 +258,7 @@ public class LocalFileService(
         return plainText;
     }
 
-    private string PathnameReadOnlyOwerwrite(string pathname)
+    private string PathnameReadOnlyOverwrite(string pathname) // 2026-12-22 14:45 - renamed (spelling)
     {
         var fileName = Path.GetFileName($"{pathname}.txt");
         var directory = Path.Combine(_rootPath, pathname[..pathname.IndexOf('/')]); // 2026-10-16 11:02

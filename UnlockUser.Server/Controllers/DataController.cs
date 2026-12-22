@@ -198,8 +198,8 @@ public class DataController(IHelpService helpService, ICredentialsService creden
             // Read uploaded file content (the JSON) and save its content encrypted
             using var reader = new StreamReader(file.OpenReadStream(), Encoding.UTF8);
             var fileContent = await reader.ReadToEndAsync();
-            await _localFileService.EncrypteToFile(fileContent, "services/service");
-            await _localFileService.EncrypteToFile(model, "services/config");
+            await _localFileService.EncryptToFile(fileContent, "services/service"); // 2026-12-22 14:45 - renamed (spelling)
+            await _localFileService.EncryptToFile(model, "services/config"); // 2026-12-22 14:45 - renamed (spelling)
         }
         catch (Exception ex)
         {
@@ -278,7 +278,7 @@ public class DataController(IHelpService helpService, ICredentialsService creden
                 {
                     try
                     {
-                        await _dashboardService.CacheUsersByGroup(onlyGroup: group.ToLowerInvariant());
+                        await _dashboardService.CacheUsersByGroup(onlyGroup: group.ToLowerInvariant(), renew: true);
                     }
                     finally
                     {
@@ -303,7 +303,7 @@ public class DataController(IHelpService helpService, ICredentialsService creden
     #region DELETE
     [HttpDelete("cache/by/{key}")]
     [Authorize(Roles = "DevelopTeam,UUAdmin")]
-    public async Task<IActionResult> DeleteCachedMinne(string key)
+    public async Task<IActionResult> DeleteCachedMemory(string key) // 2026-12-22 14:45 - renamed (spelling)
     {
         try
         {

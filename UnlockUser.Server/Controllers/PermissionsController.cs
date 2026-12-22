@@ -55,7 +55,7 @@ public class PermissionsController(ILocalFileService localFileService, IHelpServ
                     moderator.Permissions.Offices = [.. offices.Distinct()];
                 }
 
-                await _localFileService.EncrypteToFile(moderators, ModeratorsCatalog);
+                await _localFileService.EncryptToFile(moderators, ModeratorsCatalog); // 2026-12-22 14:45 - renamed (spelling)
                 ChangeLog($"Moderators filen ändrad med delad behörigheter. Behörigheter: {request.Permissions} till {request.Username}.");
             }
             catch (Exception ex)
@@ -102,7 +102,7 @@ public class PermissionsController(ILocalFileService localFileService, IHelpServ
                     moderator.Permissions?.Employees = [.. model.Employees.OrderBy(x => x)];
                     moderator.Permissions?.Offices = [.. model.Offices.OrderBy(x => x)];
 
-                    await _localFileService.EncrypteToFile(moderators, ModeratorsCatalog);
+                    await _localFileService.EncryptToFile(moderators, ModeratorsCatalog); // 2026-12-22 14:45 - renamed (spelling)
 
                     ChangeLog($"Moderators filen ändrad med uppdaterad behörigheter. Updaterad: {moderator.Username}.");
                 }

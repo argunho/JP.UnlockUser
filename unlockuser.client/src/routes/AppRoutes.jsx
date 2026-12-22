@@ -23,6 +23,7 @@ import EmployeeView from '../pages/auth/EmployeeView';
 import FormEmail from '../pages/auth/FormEmail';
 import FormUploadFile from '../pages/auth/FormUploadFile';
 import CacheMemory from '../pages/auth/CacheMemory'; // 2026-11-24 12:20
+import Settings from '../pages/auth/Settings';
 
 import Contacts from "../pages/Contacts";
 import NotFound from "../pages/NotFound";
@@ -305,7 +306,7 @@ const AppRoutes = () => [
       },     
       {
         path: "settings",
-        element: <FormUploadFile />,
+        element: <Settings />,
         errorElement: <ErrorView />
       }
     ]

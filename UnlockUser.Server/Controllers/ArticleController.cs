@@ -113,7 +113,7 @@ public class ArticleController(IHelpService helpService, ICredentialsService cre
                 model.OrderById = articles.Count + 1;
                 articles.Add(model);
 
-                await _localFile.EncrypteToFile(articles, ArticleCatalog);
+                await _localFile.EncryptToFile(articles, ArticleCatalog); // 2026-12-22 14:45 - renamed (spelling)
                 return Ok();
             }
             finally
@@ -148,7 +148,7 @@ public class ArticleController(IHelpService helpService, ICredentialsService cre
                     }
                 }
 
-                await _localFile.EncrypteToFile(articles, ArticleCatalog);
+                await _localFile.EncryptToFile(articles, ArticleCatalog); // 2026-12-22 14:45 - renamed (spelling)
                 return Ok();
             }
             finally
@@ -187,7 +187,7 @@ public class ArticleController(IHelpService helpService, ICredentialsService cre
                 if (!popup.Hidden.Contains(username, StringComparer.OrdinalIgnoreCase))
                     popup.Hidden.Add(username);
 
-                await _localFile.EncrypteToFile(articles, ArticleCatalog);
+                await _localFile.EncryptToFile(articles, ArticleCatalog); // 2026-12-22 14:45 - renamed (spelling)
                 return Ok();
             }
             finally
@@ -226,7 +226,7 @@ public class ArticleController(IHelpService helpService, ICredentialsService cre
 
                 model.Id = id;
                 articles[articleIndex] = model;
-                await _localFile.EncrypteToFile(articles, ArticleCatalog);
+                await _localFile.EncryptToFile(articles, ArticleCatalog); // 2026-12-22 14:45 - renamed (spelling)
                 return Ok();
             }
             finally
@@ -255,7 +255,7 @@ public class ArticleController(IHelpService helpService, ICredentialsService cre
                 if (articles.RemoveAll(article => article.Id == id) == 0)
                     return NotFound();
 
-                await _localFile.EncrypteToFile(articles, ArticleCatalog);
+                await _localFile.EncryptToFile(articles, ArticleCatalog); // 2026-12-22 14:45 - renamed (spelling)
                 return Ok();
             }
             finally

@@ -31,7 +31,7 @@ public class DashboardService(
     private readonly IRefreshLockService _lockService = lockService;
     private readonly ILogger<DashboardService> _logger = logger;
 
-    public async Task CacheUsersByGroup(bool fromDevFile = false, string? onlyGroup = null) // 2026-12-21 - fromDevFile: allow loading from the local development file; 2026-12-22 11:59 - onlyGroup: renew only this group
+    public async Task CacheUsersByGroup(bool fromDevFile = false, string? onlyGroup = null, bool renew = false) // 2026-12-21 - fromDevFile: allow loading from the local development file; 2026-12-22 11:59 - onlyGroup: renew only this group
     {
         try
         {
@@ -45,8 +45,8 @@ public class DashboardService(
             // Development only: Google and AD are slow, so the source data is kept in an encrypted file
             // on this computer and reused after a restart of the local server
             var devData = fromDevFile && _env.IsDevelopment() ? ReadDevCacheFile() : null;
-            var students = loadStudents ? (devData?.Students ?? await _googleService.GetStudentsFromGoogleApi() ?? []) : []; // 2026-12-22 11:59
-            var employeesByGroup = loadEmployees ? (devData?.EmployeesByGroup ?? await _provider.GetEmployesByGroupName()) : []; // 2026-12-22 11:59
+            var students = loadStudents ? (renew ? await _googleService.GetStudentsFromGoogleApi(true) : (devData?.Students ?? await _googleService.GetStudentsFromGoogleApi() ?? [])) : []; // 2026-12-22 11:59
+            var employeesByGroup = loadEmployees ? (renew ? await _provider.GetEmployeesByGroupName() : (devData?.EmployeesByGroup ?? await _provider.GetEmployeesByGroupName())) : []; // 2026-12-22 11:59
 
             // start: 2026-12-22 11:59 - keep only the requested employee group, the other cached groups are not touched
             if (onlyGroup != null && loadEmployees)
@@ -415,7 +415,7 @@ public class DashboardService(
                     }
                 }
 
-                await _localFileService.EncrypteToFile(moderators, "catalogs/approved-employees");
+                await _localFileService.EncryptToFile(moderators, "catalogs/approved-employees"); // 2026-12-22 14:45 - renamed (spelling)
 
             }
             catch (Exception ex)

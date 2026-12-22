@@ -292,7 +292,7 @@ public class CatalogController(ILocalFileService localFileService, IHelpService 
                     && x.Place!.Equals(school.Place, StringComparison.OrdinalIgnoreCase)))
                 {
                     schools?.Add(school);
-                    await _localFileService.EncrypteToFile(schools, "catalogs/schools");
+                    await _localFileService.EncryptToFile(schools, "catalogs/schools"); // 2026-12-22 14:45 - renamed (spelling)
                 }
             }
             catch (Exception ex)
@@ -322,7 +322,7 @@ public class CatalogController(ILocalFileService localFileService, IHelpService 
                 var schools = await _localFileService.GetEncryptedFile<List<School>>("catalogs/schools");
                 schools = [.. schools!.Where(x => !string.Equals(x.Name!.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase))];
                 await Task.Delay(1000);
-                await _localFileService.EncrypteToFile(schools, "catalogs/schools");
+                await _localFileService.EncryptToFile(schools, "catalogs/schools"); // 2026-12-22 14:45 - renamed (spelling)
             }
             catch (Exception ex)
             {
@@ -355,7 +355,7 @@ public class CatalogController(ILocalFileService localFileService, IHelpService 
                     //histories?.RemoveAt(index);
 
                     await Task.Delay(1000);
-                    await _localFileService.EncrypteToFile(histories, "catalogs/histories");
+                    await _localFileService.EncryptToFile(histories, "catalogs/histories"); // 2026-12-22 14:45 - renamed (spelling)
                 }
             }
             catch (Exception ex)
@@ -387,7 +387,7 @@ public class CatalogController(ILocalFileService localFileService, IHelpService 
                     //statistics?.RemoveAt(index);
                     statistics.Remove(statistcsToDelete);
                     await Task.Delay(1000);
-                    await _localFileService.EncrypteToFile(statistics, "catalogs/statistics");
+                    await _localFileService.EncryptToFile(statistics, "catalogs/statistics"); // 2026-12-22 14:45 - renamed (spelling)
                 }
             }
             catch (Exception ex)

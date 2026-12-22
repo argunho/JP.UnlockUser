@@ -186,7 +186,7 @@ public class AccessController(
                 };
 
                 requests[request.Id] = request;
-                await _localFile.EncrypteToFile(requests, RequestsFile);
+                await _localFile.EncryptToFile(requests, RequestsFile); // 2026-12-22 14:45 - renamed (spelling)
             }
             finally
             {
@@ -283,7 +283,7 @@ public class AccessController(
 
                 request.GrantedDate = DateTime.Now;
                 request.GrantedBy = _credentials.GetClaim("displayName") ?? _credentials.GetClaim("username");
-                await _localFile.EncrypteToFile(requests, RequestsFile);
+                await _localFile.EncryptToFile(requests, RequestsFile); // 2026-12-22 14:45 - renamed (spelling)
             }
             finally
             {
@@ -300,7 +300,7 @@ public class AccessController(
 
                     var cases = await _localFile.GetEncryptedFile<Dictionary<string, CaseCatalogModel>>("catalogs/cases") ?? [];
                     if (cases.Remove(request.CaseNumber))
-                        await _localFile.EncrypteToFile(cases, "catalogs/cases");
+                        await _localFile.EncryptToFile(cases, "catalogs/cases"); // 2026-12-22 14:45 - renamed (spelling)
                 }
                 catch (Exception ex)
                 {
@@ -441,7 +441,7 @@ public class AccessController(
                     if (!string.IsNullOrEmpty(loginError))
                     {
                         request.FailedAttempts++;
-                        await _localFile.EncrypteToFile(requests, RequestsFile);
+                        await _localFile.EncryptToFile(requests, RequestsFile); // 2026-12-22 14:45 - renamed (spelling)
                         _logger.LogWarning("Wrong password for access request {id}, attempt {attempt}.", id, request.FailedAttempts);
 
                         var left = MaxFailedAttempts - request.FailedAttempts;
@@ -464,7 +464,7 @@ public class AccessController(
                 if (approved.Count > 0)
                     request.CaseNumber = await CreateCase(request);
 
-                await _localFile.EncrypteToFile(requests, RequestsFile);
+                await _localFile.EncryptToFile(requests, RequestsFile); // 2026-12-22 14:45 - renamed (spelling)
             }
             finally
             {
@@ -574,7 +574,7 @@ public class AccessController(
                     Title = incident.Description,
                     Text = _case.ToString()
                 };
-                await _localFile.EncrypteToFile(cases, "catalogs/cases");
+                await _localFile.EncryptToFile(cases, "catalogs/cases"); // 2026-12-22 14:45 - renamed (spelling)
             }
             catch (Exception ex)
             {
@@ -806,7 +806,7 @@ public class AccessController(
         if (request.ApprovedGroups.Contains("Studenter", StringComparer.OrdinalIgnoreCase))
             permissions.Schools = Merge(permissions.Schools, request.ApprovedSchools);
 
-        await _localFile.EncrypteToFile(moderators.OrderBy(o => o.DisplayName).ToList(), "catalogs/moderators");
+        await _localFile.EncryptToFile(moderators.OrderBy(o => o.DisplayName).ToList(), "catalogs/moderators"); // 2026-12-22 14:45 - renamed (spelling)
 
         // Cached group lists of the user are built from the permissions
         _cache.Remove($"personal:{request.Username?.ToLower()}");

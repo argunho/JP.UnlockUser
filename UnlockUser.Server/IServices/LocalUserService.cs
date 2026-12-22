@@ -27,7 +27,7 @@ public class LocalUserService(ILocalFileService localFileService,
             PageSize = 1000
         };
 
-        _provider.UpdatedProparties(search); // Adds the properties to the same searcher object
+        _provider.UpdatedProperties(search); // Adds the properties to the same searcher object // 2026-12-22 14:45 - renamed (spelling)
         using SearchResultCollection results = search.FindAll();
 
         foreach (SearchResult res in results)
@@ -57,8 +57,8 @@ public class LocalUserService(ILocalFileService localFileService,
             Default = false
         }).ToList();
 
-        await _localFileService.EncrypteToFile(managersToSave, "catalogs/managers");
-        await _localFileService.EncrypteToFile(politicians, "catalogs/politicians");
+        await _localFileService.EncryptToFile(managersToSave, "catalogs/managers"); // 2026-12-22 14:45 - renamed (spelling)
+        await _localFileService.EncryptToFile(politicians, "catalogs/politicians"); // 2026-12-22 14:45 - renamed (spelling)
         #endregion
 
         #region Get employees        
@@ -224,7 +224,7 @@ public class LocalUserService(ILocalFileService localFileService,
 
         List<User> users = [.. usersByUsername.Values];
 
-        await _localFileService.EncrypteToFile(users.OrderBy(o => o.DisplayName)?.ToList(), "catalogs/moderators");
+        await _localFileService.EncryptToFile(users.OrderBy(o => o.DisplayName)?.ToList(), "catalogs/moderators"); // 2026-12-22 14:45 - renamed (spelling)
         #endregion
     }
 

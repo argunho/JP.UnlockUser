@@ -40,7 +40,7 @@ public class PasswordController(IADService provider, IWebHostEnvironment env,
             if (model.IsEmployee)
                 await SetActiveDirectoryPasswords(models);
             else
-                await StudentsPasswordChenge(models);
+                await StudentsPasswordChange(models); // 2026-12-22 14:45 - renamed (spelling)
 
             return Ok(new { color = "success", success = true, msg = "Lösenordsåterställningen lyckades!" });
         }
@@ -57,7 +57,7 @@ public class PasswordController(IADService provider, IWebHostEnvironment env,
         {
             EnsureNotImpersonating(); // 2026-09-08
 
-            await StudentsPasswordChenge(models);
+            await StudentsPasswordChange(models); // 2026-12-22 14:45 - renamed (spelling)
 
             return Ok(new { color = "success", success = true, msg = "Lösenordsåterställningen lyckades!" });
         }
@@ -82,7 +82,7 @@ public class PasswordController(IADService provider, IWebHostEnvironment env,
                     PropertyNameCaseInsensitive = true
                 });
 
-            await StudentsPasswordChenge(models);
+            await StudentsPasswordChange(models); // 2026-12-22 14:45 - renamed (spelling)
 
             if (file != null && file.Length > 0)
             {
@@ -155,8 +155,8 @@ public class PasswordController(IADService provider, IWebHostEnvironment env,
     // start: 2026-09-08
     // Blocks password changes while a Developer is viewing the app as another
     // moderator (see AuthenticationController.LoginAs) - checked at the top of every
-    // password-reset action, since StudentsPasswordChenge swallows exceptions from
-    // SetPasswords and would otherwise still call _googleService.UpdatePaswords.
+    // password-reset action, since StudentsPasswordChange swallows exceptions from // 2026-12-22 14:45 - renamed (spelling)
+    // SetPasswords and would otherwise still call _googleService.UpdatePasswords. // 2026-12-22 14:45 - renamed (spelling)
     private void EnsureNotImpersonating()
     {
         if (!string.IsNullOrEmpty(_credentials.GetClaim("impersonating")))
@@ -292,7 +292,7 @@ public class PasswordController(IADService provider, IWebHostEnvironment env,
         }
     }
 
-    private async Task StudentsPasswordChenge(List<UserFormModel> models)
+    private async Task StudentsPasswordChange(List<UserFormModel> models) // 2026-12-22 14:45 - renamed (spelling)
     {
         var username = _credentials.GetClaim("username");
         try
@@ -300,7 +300,7 @@ public class PasswordController(IADService provider, IWebHostEnvironment env,
             var services = models.FirstOrDefault(x => x.Services != null)?.Services ?? [];
             if (services.Count == 0)
             {
-                await _google.UpdatePaswords(models);
+                await _google.UpdatePasswords(models); // 2026-12-22 14:45 - renamed (spelling)
                 await SetActiveDirectoryPasswords(models);
             }
             else if (services.Count > 0 && !services.Contains("Google", StringComparer.OrdinalIgnoreCase)
@@ -312,7 +312,7 @@ public class PasswordController(IADService provider, IWebHostEnvironment env,
             {
                 if (services.Contains("Google", StringComparer.OrdinalIgnoreCase))
                 {
-                    await _google.UpdatePaswords(models);
+                    await _google.UpdatePasswords(models); // 2026-12-22 14:45 - renamed (spelling)
                 }
 
                 if (services.Contains("AD", StringComparer.OrdinalIgnoreCase))
@@ -370,7 +370,7 @@ public class PasswordController(IADService provider, IWebHostEnvironment env,
                 });
             }
 
-            await _localFile.EncrypteToFile(statistics, "catalogs/statistics");
+            await _localFile.EncryptToFile(statistics, "catalogs/statistics"); // 2026-12-22 14:45 - renamed (spelling)
         }
         catch (Exception ex)
         {
@@ -433,7 +433,7 @@ public class PasswordController(IADService provider, IWebHostEnvironment env,
             };
 
             histories.Add(hitoryData);
-            await _localFile.EncrypteToFile(histories, "catalogs/histories");
+            await _localFile.EncryptToFile(histories, "catalogs/histories"); // 2026-12-22 14:45 - renamed (spelling)
         }
         catch (Exception ex)
         {

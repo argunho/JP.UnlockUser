@@ -67,7 +67,7 @@ public class ManualController(IHelpService helpService, ILocalFileService localF
                 model.OrderById = manuals.Count + 1;
                 manuals.Add(model);
 
-                await _localFile.EncrypteToFile(manuals, ManualCatalog);
+                await _localFile.EncryptToFile(manuals, ManualCatalog); // 2026-12-22 14:45 - renamed (spelling)
                 return Ok();
             }
             finally
@@ -102,7 +102,7 @@ public class ManualController(IHelpService helpService, ILocalFileService localF
                     }
                 }
 
-                await _localFile.EncrypteToFile(manuals, ManualCatalog);
+                await _localFile.EncryptToFile(manuals, ManualCatalog); // 2026-12-22 14:45 - renamed (spelling)
                 return Ok();
             }
             finally
@@ -141,7 +141,7 @@ public class ManualController(IHelpService helpService, ILocalFileService localF
 
                 model.Id = id;
                 manuals[manualIndex] = model;
-                await _localFile.EncrypteToFile(manuals, ManualCatalog);
+                await _localFile.EncryptToFile(manuals, ManualCatalog); // 2026-12-22 14:45 - renamed (spelling)
                 return Ok();
             }
             finally
@@ -170,7 +170,7 @@ public class ManualController(IHelpService helpService, ILocalFileService localF
                 if (manuals.RemoveAll(manual => manual.Id == id) == 0)
                     return NotFound();
 
-                await _localFile.EncrypteToFile(manuals, ManualCatalog);
+                await _localFile.EncryptToFile(manuals, ManualCatalog); // 2026-12-22 14:45 - renamed (spelling)
                 return Ok();
             }
             finally

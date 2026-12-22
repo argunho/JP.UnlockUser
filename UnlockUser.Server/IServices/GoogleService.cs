@@ -3,12 +3,16 @@ using Google.Apis.Auth.OAuth2;
 using Google.Apis.Services;
 using Microsoft.Extensions.Caching.Memory;
 using System.Text;
-using GoogleUserModel = Google.Apis.Admin.Directory.directory_v1.Data.User;
-using UserModel = UnlockUser.Server.Models.User;
 
 namespace UnlockUser.Server.IServices;
 
-public class GoogleService(ILocalFileService localFileService, IMemoryCache cache, IRefreshLockService lockService, IADService adService, IHelp help, ILogger<GoogleService> logger) : IGoogleService
+public class GoogleService(
+    ILocalFileService localFileService, 
+    IMemoryCache cache, 
+    IRefreshLockService lockService, 
+    IADService adService, 
+    IHelp help, 
+    ILogger<GoogleService> logger) : IGoogleService
 {
     private readonly ILocalFileService _localFileService = localFileService;
     private readonly IMemoryCache _cache = cache;
@@ -17,7 +21,8 @@ public class GoogleService(ILocalFileService localFileService, IMemoryCache cach
     private readonly IADService _adService = adService;
     private readonly ILogger<GoogleService> _logger = logger;
 
-    public async Task<List<UserViewModel>> GetStudentsFromGoogleApi()
+    #region GET
+    public async Task<List<UserViewModel>> GetStudentsFromGoogleApi(Boolean renew = false)
     {
         List<UserModel> users = [];
         // start: Coordinate concurrent student loads and release only the lock owned by this request.
@@ -26,7 +31,7 @@ public class GoogleService(ILocalFileService localFileService, IMemoryCache cach
         // end: Coordinate concurrent student loads and release only the lock owned by this request - 2026-12-07
         try
         {
-            if (_cache.TryGetValue("studenter", out List<UserViewModel>? cachedUsers)) // 2026-11-24 13:46 - same key as DashboardService, one cache entry for students
+            if (!renew && _cache.TryGetValue("studenter", out List<UserViewModel>? cachedUsers)) // 2026-11-24 13:46 - same key as DashboardService, one cache entry for students
             {
                 _logger.LogTrace($"{nameof(GetStudentsFromGoogleApi)} Info: Returning cached students from Google Workspace.");
                 return cachedUsers!;
@@ -64,21 +69,7 @@ public class GoogleService(ILocalFileService localFileService, IMemoryCache cach
                     var res = await request.ExecuteAsync();
                     if (res.UsersValue == null)
                         break;
-
-                    string SetUsername(GoogleUserModel user)
-                    {
-                        var organization = user?.Organizations != null ? user.Organizations?.FirstOrDefault() : null;
-                        var username = organization != null ? user!.ExternalIds?.FirstOrDefault()?.Value : null;
-                        if (string.IsNullOrEmpty(username) || !_help.CheckUsername(username))
-                        {
-                            var email = !string.IsNullOrEmpty(user.PrimaryEmail) ? user.PrimaryEmail : "";
-                            var adUser = _adService.FindUserByEmail(email);
-                            username = adUser?.SamAccountName;
-                        }
-                        return username!;
-                    }
-
-                    
+                 
                     var resUsers = res.UsersValue?.Where(x =>
                            ((x.Organizations != null && x.Organizations.Any(o => o.Primary == true 
                                 && (o.Title != null && o.Title.Equals("Student", StringComparison.OrdinalIgnoreCase))))
@@ -95,7 +86,7 @@ public class GoogleService(ILocalFileService localFileService, IMemoryCache cach
                             return new UserModel
                             {
                                 DisplayName = s.Name!.FullName,
-                                Username = SetUsername(s),
+                                Username = _adService.SetUsername(user: s),
                                 Email = s.PrimaryEmail,
                                 Department = department,
                                 Office = office,
@@ -155,7 +146,7 @@ public class GoogleService(ILocalFileService localFileService, IMemoryCache cach
 
         return [];
     }
-
+    
     public async Task<List<GoogleUserModel>> GetUsers()
     {
         try
@@ -206,7 +197,7 @@ public class GoogleService(ILocalFileService localFileService, IMemoryCache cach
         }
     }
 
-    public async Task UpdatePaswords(List<UserFormModel> models)
+    public async Task UpdatePasswords(List<UserFormModel> models) // 2026-12-22 14:45 - renamed (spelling)
     {
         var (service, id) = await Service();
 
@@ -223,6 +214,7 @@ public class GoogleService(ILocalFileService localFileService, IMemoryCache cach
                 .ExecuteAsync();
         }
     }
+    #endregion
 
     #region Private methods
     private async Task<(DirectoryService, string)> Service()

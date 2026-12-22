@@ -7,6 +7,8 @@ global using UnlockUser.Server.IServices;
 global using UnlockUser.Server.Models;
 global using UnlockUser.Server.Services;
 global using UnlockUser.Server.ViewModels;
+global using GoogleUserModel = Google.Apis.Admin.Directory.directory_v1.Data.User;
+global using UserModel = UnlockUser.Server.Models.User;
 
 using JobRelatedHelpLibrary.Extenssions;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
