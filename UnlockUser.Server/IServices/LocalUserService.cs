@@ -12,7 +12,7 @@ public class LocalUserService(ILocalFileService localFileService,
 
 
     // A function to API request Active Directory and save/refresh the list of employees who have permission to change a user password.
-    public async Task RenewUsersCachedList()
+    public async Task RenewUsersCachedList(List<GroupModel>? groups = null)
     {
         var currentDate = DateTime.Now.Date;
 
@@ -62,7 +62,7 @@ public class LocalUserService(ILocalFileService localFileService,
         #endregion
 
         #region Get employees        
-        var groups = _config.GetPermissionGroups(); // 2026-12-21 22:16
+        groups ??= _config.GetPermissionGroups(); // 2026-12-21 22:16
         var currentModerators = await _localFileService.GetEncryptedFile<List<UserViewModel>>("catalogs/moderators") ?? [];
         var currentSchools = await _localFileService.GetEncryptedFile<List<School>>("catalogs/schools");
 
