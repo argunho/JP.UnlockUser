@@ -1,5 +1,11 @@
 # UnlockUser
 
+## 2026-12-22 11:59 (Renew one shared group cache by key)
+`POST api/data/renew/cache/by/{key}` handled only personal keys `group:username`; a shared key such as `studenter` did nothing. A key without `:` is now checked against `PermissionsGroups` and only that group is renewed: `studenter` loads only from Google, `personal`/`politiker` only from AD, other cached groups are not touched. Uses the same `cache-groups` lock as the full refresh.
+
+- UnlockUser.Server/Services/DashboardService.cs:34-56 — modified: `CacheUsersByGroup(bool fromDevFile = false, string? onlyGroup = null)`, loads and caches only the requested group
+- UnlockUser.Server/Controllers/DataController.cs:265-289 — modified: `RenewStoredByUsernames` renews a single shared group for keys without `:`
+
 ## 2026-12-22 11:57 (GoogleService debug code, RequestForm crash without claim)
 A debug check with a person's full name was left in `GoogleService.SetUsername`: the variable was not used, and `user.Name.ToString()` would throw for a Google user without a name and stop the whole sync. Removed before pushing. `RequestForm` called `includes` on `undefined` when the token has no `GroupsApplyTo` claim (tokens issued before the deploy).
 

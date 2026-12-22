@@ -262,6 +262,33 @@ public class DataController(IHelpService helpService, ICredentialsService creden
                 await _dashboardService.StoreUsersByGroup(username, groups); // Also adds employees for managers without groups
             }
             // end
+            // start: 2026-12-22 11:59
+            // Shared group list ("studenter", "personal", "politiker"): renew only that group
+            else if (parts.Length == 1)
+            {
+                var group = parts[0];
+                bool isKnownGroup = _config.GetPermissionGroups()
+                    .Any(x => string.Equals(x.Name, group, StringComparison.OrdinalIgnoreCase));
+                if (!isKnownGroup)
+                    return Ok(_helpService.Warning($"Okänd grupp: {group}."));
+
+                // Same lock as the full refresh, so the group is not loaded twice at the same time
+                const string lockKey = "cache-groups";
+                if (_lockService.TryStart(lockKey, out var waitTask))
+                {
+                    try
+                    {
+                        await _dashboardService.CacheUsersByGroup(onlyGroup: group.ToLowerInvariant());
+                    }
+                    finally
+                    {
+                        _lockService.Finish(lockKey);
+                    }
+                }
+                else
+                    await waitTask; // a full refresh is running, it renews this group too
+            }
+            // end
 
             return Ok();
         }

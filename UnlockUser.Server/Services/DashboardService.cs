@@ -31,16 +31,29 @@ public class DashboardService(
     private readonly IRefreshLockService _lockService = lockService;
     private readonly ILogger<DashboardService> _logger = logger;
 
-    public async Task CacheUsersByGroup(bool fromDevFile = false) // 2026-12-21 - fromDevFile: allow loading from the local development file
+    public async Task CacheUsersByGroup(bool fromDevFile = false, string? onlyGroup = null) // 2026-12-21 - fromDevFile: allow loading from the local development file; 2026-12-22 11:59 - onlyGroup: renew only this group
     {
         try
         {
+            // start: 2026-12-22 11:59
+            // onlyGroup = "studenter" loads only Google, another group loads only AD, null loads everything
+            bool loadStudents = onlyGroup == null || string.Equals(onlyGroup, "studenter", StringComparison.OrdinalIgnoreCase);
+            bool loadEmployees = onlyGroup == null || !loadStudents;
+            // end
+
             // start: 2026-12-21
             // Development only: Google and AD are slow, so the source data is kept in an encrypted file
             // on this computer and reused after a restart of the local server
             var devData = fromDevFile && _env.IsDevelopment() ? ReadDevCacheFile() : null;
-            var students = devData?.Students ?? await _googleService.GetStudentsFromGoogleApi() ?? [];
-            var employeesByGroup = devData?.EmployeesByGroup ?? await _provider.GetEmployesByGroupName();
+            var students = loadStudents ? (devData?.Students ?? await _googleService.GetStudentsFromGoogleApi() ?? []) : []; // 2026-12-22 11:59
+            var employeesByGroup = loadEmployees ? (devData?.EmployeesByGroup ?? await _provider.GetEmployesByGroupName()) : []; // 2026-12-22 11:59
+
+            // start: 2026-12-22 11:59 - keep only the requested employee group, the other cached groups are not touched
+            if (onlyGroup != null && loadEmployees)
+                employeesByGroup = employeesByGroup
+                    .Where(x => string.Equals(x.Key, onlyGroup, StringComparison.OrdinalIgnoreCase))
+                    .ToDictionary(x => x.Key, x => x.Value);
+            // end
 
             if (devData == null && _env.IsDevelopment() && students.Count > 0 && employeesByGroup.Count > 0)
                 WriteDevCacheFile(new DevCacheData(students, employeesByGroup));
