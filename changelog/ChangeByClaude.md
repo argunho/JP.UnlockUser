@@ -1,5 +1,17 @@
 # UnlockUser
 
+## 2026-12-22 11:57 (GoogleService debug code, RequestForm crash without claim)
+A debug check with a person's full name was left in `GoogleService.SetUsername`: the variable was not used, and `user.Name.ToString()` would throw for a Google user without a name and stop the whole sync. Removed before pushing. `RequestForm` called `includes` on `undefined` when the token has no `GroupsApplyTo` claim (tokens issued before the deploy).
+
+- UnlockUser.Server/IServices/GoogleService.cs:70-72 — deleted: unused `isNotFound` debug check with a hardcoded name
+- unlockuser.client/src/components/forms/RequestForm.jsx:32 — modified: `?? []` for a missing `groupsApplyTo` claim
+
+## 2026-12-22 11:36 (CacheMemory: whitespace text node inside `<tr>`)
+A space between `</TableCell>` and a JSX comment rendered a `" "` text node inside `<tr>`, which React reports as a hydration error ("whitespace text nodes cannot be a child of `<tr>`"). The space was removed.
+
+- unlockuser.client/src/pages/auth/CacheMemory.jsx:113 — modified: no space before `{/* ... */}` in the header row
+- unlockuser.client/src/pages/auth/CacheMemory.jsx:159 — modified: no space before `{/* ... */}` in the "Inga poster" row
+
 ## 2026-12-21 22:31 (PasswordController: DevelopTeam can reset Politiker passwords)
 DevelopTeam must always have full access (decided by the user). The Politiker check allowed only UUAdmin and Moderator. DevelopTeam was added, and the parentheses now group the whole Politiker condition (same logic as before).
 

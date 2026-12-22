@@ -8,6 +8,6 @@ public class LoginViewModel
     public string Username { get; set; } = String.Empty;
     [Required]
     public string Password { get; set; } = String.Empty;
-    public string? Moderator { get; set; }
+    public string? Impersonating { get; set; }
     public string? LoginAs { get; set; }
 }

@@ -33,7 +33,7 @@ function HiddenMenu({ access, dashboard, closing, onClose, onClosed }) { // 2026
     let links = dashboard ? DashboardLinks : OpenLinks;
     if(dashboard && access.devTeam)
         links = links.concat(DevTeamLinks);
-    else if(access.open)
+    else if(access.open && !dashboard)
         links = links.concat(ITLinks);
 
     if(access.uuGroup && !dashboard)

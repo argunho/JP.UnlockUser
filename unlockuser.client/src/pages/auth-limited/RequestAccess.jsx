@@ -18,7 +18,6 @@ function RequestAccess() {
 
   // Manager claim may be a distinguished name ("CN=Name,OU=..."), show only the name
   const manager = claims?.manager?.match(/^CN=([^,]+)/i)?.[1] ?? claims?.manager;
-
   return (
     <div className="container d-column jc-start fade-in-slow">
       <Paper variant="outlined" className="d-column jc-center ai-start request-access-wrapper">

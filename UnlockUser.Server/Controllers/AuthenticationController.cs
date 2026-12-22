@@ -307,16 +307,17 @@ public class AuthenticationController(IADService provider, IConfiguration config
             // start: 2026-12-17 14:00
             // KC login has no target user: the developer keeps their own profile but gets only the KC role
             bool kcLogin = developMode && string.Equals(model.LoginAs, "kc", StringComparison.OrdinalIgnoreCase);
-            if (developMode && (kcLogin || !string.IsNullOrEmpty(model.Moderator)))
+            if (developMode && (kcLogin || !string.IsNullOrEmpty(model.Impersonating)))
             {
                 var developer = _provider.FindUser(model.Username);
-                if (developer == null || !_provider.GetUserGroups(developer).Contains("APP-UnlockUser-Admin", StringComparer.OrdinalIgnoreCase))
+                if (developer == null 
+                    || !_provider.GetUserGroups(developer).Contains("APP-UnlockUser-Admin", StringComparer.OrdinalIgnoreCase))
                     return Ok(_helpService.Warning("Åtkomst nekad! Behörighet saknas."));
 
                 impersonating = developer.Name;
             }
 
-            var authorizedUser = _provider.FindUser(!string.IsNullOrEmpty(impersonating) && !kcLogin ? model.Moderator! : model.Username!); // 2026-12-17 14:00
+            var authorizedUser = _provider.FindUser(!string.IsNullOrEmpty(impersonating) && !kcLogin ? model.Impersonating! : model.Username!); // 2026-12-17 14:00
             // end
 
             if (authorizedUser == null)
@@ -363,6 +364,9 @@ public class AuthenticationController(IADService provider, IConfiguration config
                     isUnathorized = true;
                 }
             }
+
+            if(developMode && roles.Contains("DevelopTeam", StringComparer.OrdinalIgnoreCase))
+                return Ok(_helpService.Warning("Åtkomst nekad! Behörighet saknas."));
 
             AuthViewModel? authModel;
             claims.Add(new("Roles", string.Join(",", roles)));
@@ -419,7 +423,16 @@ public class AuthenticationController(IADService provider, IConfiguration config
                 authModel = ConfigureAuthModel(claims, [.. roles], groups.OrderBy(x => x)?.FirstOrDefault());
             }
             else
+            {
+                List<string> groupsApplyTo = ["Personal"];
+                string? division = authorizedUser.Division?.ToString();
+                if(string.Equals(division, "Utbildningsförvaltningen", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(division, "Arbete och Lärande", StringComparison.OrdinalIgnoreCase)){
+                    groupsApplyTo.Add("Studenter");
+                }
+                claims.Add(new ( "GroupsApplyTo",  string.Join(",", groupsApplyTo )));
                 authModel = ConfigureAuthModel(claims, [.. roles], "None");
+            }           
 
             _logger.LogInformation("Autentisering utförd vid: {time}. User: {username}. Department: {department}. Office: {office}.",
             DateTime.Now.ToString("g"), model.Username, authorizedUser!.Department, authorizedUser.Office);

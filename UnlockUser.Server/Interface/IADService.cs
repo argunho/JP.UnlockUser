@@ -1,7 +1,6 @@
 ﻿using System.DirectoryServices;
 using System.DirectoryServices.AccountManagement;
 
-
 namespace UnlockUser.Server.Interface;
 
 public interface IADService

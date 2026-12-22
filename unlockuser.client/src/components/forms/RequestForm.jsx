@@ -11,6 +11,9 @@ import FormButtons from './FormButtons'; // 2026-12-17 21:23
 // Storage
 import { FetchContext } from '../../storage/FetchContext';
 
+// Functions
+import { Claim } from './../../functions/DecodedToken';
+
 // start: 2026-12-17 21:23 - moved from RequestAccess.jsx, the form owns its state and can be used on any page
 // Groups the user can ask access for
 const groups = [
@@ -25,6 +28,8 @@ function RequestForm() {
     const [selected, setSelected] = useState([]); // 2026-12-07 - list of chosen groups
     const [pendingGroups, setPendingGroups] = useState([]); // 2026-12-07 - groups already requested, waiting for the manager
     const [openCase, setOpenCase] = useState(null); // 2026-12-07 - approved request with an open Topdesk case
+
+    const groupsApplyTo = Claim("groupsApplyTo")?.split(",").map(x => x.toLowerCase()) ?? []; // 2026-12-22 11:57 - tokens without the claim must not crash the form
 
     // start: 2026-12-07 - load groups the user has already requested
     useEffect(() => {
@@ -70,7 +75,7 @@ function RequestForm() {
                 {/* start: 2026-12-07 - checkboxes, one or several groups */}
                 <FormLabel component="legend">Välj en eller flera behörigheter du vill ansöka om</FormLabel>
                 <FormGroup>
-                    {groups.map(item => (
+                    {groups.filter(x => groupsApplyTo.includes(x.label.toLowerCase())).map(item => (
                         <FormControlLabel
                             key={item.value}
                             control={<Checkbox

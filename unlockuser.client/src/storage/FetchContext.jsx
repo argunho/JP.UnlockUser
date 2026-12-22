@@ -83,7 +83,9 @@ function FetchContextProvider({ children }) {
     const fetchData = useCallback(async ({ api, method = 'get', data = null, action = null, responseType = null, loadDisabled = false }) => {
         controllerRef.current = new AbortController();
 
-        dispatch({ type: 'LOAD_START', isMutation: method.toLowerCase() !== "get" && !loadDisabled });
+        method = method.toLowerCase()
+
+        dispatch({ type: 'LOAD_START', isMutation: method !== "get" && !loadDisabled });
 
         try {
             const config = {

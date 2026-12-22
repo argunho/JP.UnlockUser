@@ -302,6 +302,11 @@ const AppRoutes = () => [
         path: "configuration",
         element: <FormUploadFile />,
         errorElement: <ErrorView />
+      },     
+      {
+        path: "settings",
+        element: <FormUploadFile />,
+        errorElement: <ErrorView />
       }
     ]
   },

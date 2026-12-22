@@ -71,7 +71,8 @@ public class GoogleService(ILocalFileService localFileService, IMemoryCache cach
                         var username = organization != null ? user!.ExternalIds?.FirstOrDefault()?.Value : null;
                         if (string.IsNullOrEmpty(username) || !_help.CheckUsername(username))
                         {
-                            var adUser = _adService.FindUserByEmail(user.PrimaryEmail);
+                            var email = !string.IsNullOrEmpty(user.PrimaryEmail) ? user.PrimaryEmail : "";
+                            var adUser = _adService.FindUserByEmail(email);
                             username = adUser?.SamAccountName;
                         }
                         return username!;
@@ -88,6 +89,8 @@ public class GoogleService(ILocalFileService localFileService, IMemoryCache cach
                             var organization = s?.Organizations != null ? s.Organizations?.FirstOrDefault() : null;
                             var department = s?.OrgUnitPath?.Split('/')?.LastOrDefault() ?? organization?.Department;
                             var office = s?.OrgUnitPath?.Split('/', StringSplitOptions.RemoveEmptyEntries).Skip(1).FirstOrDefault();
+
+
 
                             return new UserModel
                             {

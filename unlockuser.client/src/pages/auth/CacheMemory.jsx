@@ -16,6 +16,7 @@ import SearchFilter from '../../components/forms/SearchFilter';
 
 // Storage
 import { FetchContext } from '../../storage/FetchContext'; // 2026-11-24 14:10
+import ModalSuccess from './../../components/modals/ModalSuccess';
 
 // Shows what is stored in the server's IMemoryCache (keys, types, item count and statistics), data from api/data/cache/keys
 function CacheMemory() {
@@ -30,19 +31,20 @@ function CacheMemory() {
     const loading = revalidator.state === "loading";
 
     // start: 2026-11-24 14:10
-    const { fetchData, pending, response, handleResponse } = use(FetchContext);
+    const { fetchData, pending, response, success, handleResponse } = use(FetchContext);
     const [confirmKey, setConfirmKey] = useState(null); // the key whose removal waits for confirmation
 
-    async function onRefresh(key, ind){
+    async function onRefresh(key, ind) {
+        console.log(key, ind, encodeURIComponent(key))
         setSelected(ind);
-        await fetchData({ api: `data/renew/cache/by/${encodeURIComponent(key)}`, method: "POST", action: "done" });
+        await fetchData({ api: `data/renew/cache/by/${encodeURIComponent(key)}`, method: "post", action: "done" });
         revalidator.revalidate();
     }
 
     // Remove one entry from the server cache, then reload the list
     async function onRemove(key) {
         setConfirmKey(null);
-        await fetchData({ api: `data/cache/${encodeURIComponent(key)}`, method: "delete", action: "done" });
+        await fetchData({ api: `data/cache/by/${encodeURIComponent(key)}`, method: "delete", action: "success" });
         revalidator.revalidate();
     }
     // end
@@ -108,7 +110,7 @@ function CacheMemory() {
                             <TableCell><b>Nyckel</b></TableCell>
                             <TableCell><b>Typ</b></TableCell>
                             <TableCell align="right"><b>Antal</b></TableCell>
-                            <TableCell align="right" width={110}><b>Åtgärd</b></TableCell> {/* 2026-11-24 14:10 */}
+                            <TableCell align="right" width={110}><b>Åtgärd</b></TableCell>{/* 2026-11-24 14:10, 2026-12-22 11:36 - no space before the comment, whitespace in <tr> breaks hydration */}
                         </TableRow>
                     </TableHead>
                     <TableBody>
@@ -120,8 +122,8 @@ function CacheMemory() {
                                 {/* start: 2026-11-24 14:10 */}
                                 <TableCell align="right">
                                     <Tooltip title="Uppdatera cached minne" classes={{
-                                       tooltip: "tooltip-info",
-                                       arrow: "tooltip-arrow-info"
+                                        tooltip: "tooltip-info",
+                                        arrow: "tooltip-arrow-info"
                                     }} placement="left" arrow>
                                         <IconButton size="small" color="primary" onClick={() => onRefresh(entry.key, ind)}>
                                             {(selected && pending) ? <CircularProgress size={22} /> : <Refresh fontSize="small" />}
@@ -139,8 +141,8 @@ function CacheMemory() {
                                             </IconButton>
                                         </Tooltip>
                                     </> : <Tooltip title="Ta bort från cacheminnet" classes={{
-                                       tooltip: "tooltip-red",
-                                       arrow: "tooltip-arrow-red"
+                                        tooltip: "tooltip-red",
+                                        arrow: "tooltip-arrow-red"
                                     }} arrow>
                                         <span>
                                             <IconButton size="small" color="error" disabled={pending || loading} onClick={() => setConfirmKey(entry.key)}>
@@ -154,11 +156,15 @@ function CacheMemory() {
                         ))}
 
                         {filtered.length === 0 && <TableRow>
-                            <TableCell colSpan={4} align="center">Inga poster</TableCell> {/* 2026-11-24 14:10 */}
+                            <TableCell colSpan={4} align="center">Inga poster</TableCell>{/* 2026-11-24 14:10, 2026-12-22 11:36 - no space before the comment */}
                         </TableRow>}
                     </TableBody>
                 </Table>
             </TableContainer>
+
+
+            {/* Success modal */}
+            {success && <ModalSuccess onClose={() => handleResponse()} />}
         </>
     )
 }

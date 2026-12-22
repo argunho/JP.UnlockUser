@@ -273,9 +273,8 @@ public class DataController(IHelpService helpService, ICredentialsService creden
     }
     #endregion
 
-
     #region DELETE
-    [HttpDelete("cache/{key}")]
+    [HttpDelete("cache/by/{key}")]
     [Authorize(Roles = "DevelopTeam,UUAdmin")]
     public async Task<IActionResult> DeleteCachedMinne(string key)
     {

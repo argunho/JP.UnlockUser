@@ -74,6 +74,12 @@
   color: #FFFFFF;
   box-shadow: 0 0 0 1px #FFFFFF80;
 }
+
+.role-developer {
+  background-color: var(--color-dark-gray);
+  color: #FFFFFF;
+  box-shadow: 0 0 0 1px #FFFFFF80;
+}
 /* end */
 
 a.header-link {

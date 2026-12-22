@@ -29,7 +29,7 @@ const Header = memo(function Header({ disabled, forbidden,supportMode }) {
     const loc = useLocation();
     const refMenu = useRef();
     const { permissions, displayName, openAccess, limitedAccess, roles, impersonating } = DecodedClaims();
- 
+
     const groups = permissions != null ? permissions?.split(",").filter(x => x.trim() !== "") : [];
     const access = openAccess || limitedAccess ?
         {
@@ -132,7 +132,8 @@ const Header = memo(function Header({ disabled, forbidden,supportMode }) {
                                 {displayName}
                                 {/* start: 2026-12-21 15:58 - role badges: moderator secondary, admin blue */}
                                 {(access?.uuGroup && !access?.uuAdmin) && <span className="role-badge role-moderator">Moderator</span>}
-                                {access?.uuAdmin && <span className="role-badge role-admin">Admin</span>}
+                                {(access?.uuAdmin && !access.devTeam) && <span className="role-badge role-admin">Admin</span>}
+                                {access?.devTeam && <span className="role-badge role-developer">Utvecklare</span>}
                                 {/* end */}
                             </span>
 

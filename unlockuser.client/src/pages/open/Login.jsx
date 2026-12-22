@@ -86,7 +86,7 @@ function Login() {
     const data = {
       username: fd.get("username"),
       password: fd.get("password"),
-      moderator: id ? fd.get("selected") : null, // "000411emma"
+      impersonating: id ? fd.get("selected") : null, // "000411emma"
       loginAs: dropdown?.value
     }
 
