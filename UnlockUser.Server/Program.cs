@@ -136,6 +136,7 @@ builder.Services.AddSingleton<ILocalFileService, LocalFileService>();
 builder.Services.AddSingleton<ILocalUserService, LocalUserService>();
 builder.Services.AddSingleton<ILocalMailService, LocalMailService>();
 builder.Services.AddSingleton<IGoogleService, GoogleService>();
+builder.Services.AddSingleton<IEduCloudService, EduCloudService>();
 builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<TopdeskService>();
 

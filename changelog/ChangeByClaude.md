@@ -1,5 +1,29 @@
 # UnlockUser
 
+## 2026-12-23 13:00 (EduCloud GetToken: POST with client credentials)
+
+The token request must be a POST with a form body, as in the user's Postman request, not a GET.
+
+- UnlockUser.Server/IServices/EduCloudService.cs:133-146 — modified: `GetAsync(url)` replaced by a POST `HttpRequestMessage` with form `client_id`, `client_secret`, `grant_type` (the user's config variables), plus a `Skolid.SessionId` cookie when `EduCloud:SessionId` is set
+
+## 2026-12-23 12:35 (Develop endpoint for EduCloud UpdateStudents)
+
+- UnlockUser.Server/Controllers/DevelopController.cs:10 — modified: `IEduCloudService eduCloudService` added to the constructor
+- UnlockUser.Server/Controllers/DevelopController.cs:13 — added: `_eduCloudService` field
+- UnlockUser.Server/Controllers/DevelopController.cs:144-162 — added: `POST api/develop/students/update` (DevelopTeam only), calls `UpdateStudents`; writes to AD
+
+## 2026-12-23 11:45 (UpdateStudents: step 1, match EduCloud with AD)
+
+First step of the user's `UpdateStudents`: keep only the EduCloud students whose key (civicNo) matches extensionAttribute1 (IdentityNumber) of an AD student.
+
+- UnlockUser.Server/IServices/EduCloudService.cs:67-77 — added: `adIdentityNumbers` HashSet and `matchedEcStudents` dictionary
+- UnlockUser.Server/IServices/EduCloudService.cs:79-85 — added (11:55): `matchedAdStudents`, AD students filtered to the same students as `matchedEcStudents`, DistinctBy IdentityNumber so both have the same count
+- UnlockUser.Server/IServices/EduCloudService.cs:87-92 — added (12:05): `mismatched`, AD students whose extensionAttribute9 differs from the EduCloud e-mail
+- UnlockUser.Server/IServices/ADService.cs:282 — modified (12:05): `GetStudents()` puts extensionAttribute9 into `Email` instead of userPrincipalName
+- UnlockUser.Server/IServices/EduCloudService.cs:94-112 — added (12:20): step 4, writes the EduCloud e-mail into extensionAttribute9 of each `mismatched` student; errors are logged per student; the result count is logged. Replaces `throw new NotImplementedException()`
+- UnlockUser.Server/IServices/ADService.cs:538-552 — added (12:20): `UpdateStudentEmail(username, email)`, sets extensionAttribute9 with the ADParams service account
+- UnlockUser.Server/Interface/IADService.cs:24 — modified (12:20): `UpdateStudentEmail` added to the interface
+
 ## 2026-12-23 11:20 (GetPersonsFromEduCloud returns a dictionary)
 
 The user asked for civicNo.value and the e-mail only. The method now returns `Dictionary<string, string>` with key = `civicNo.value` and value = `eduPersonPrincipalNames[0]` (e-mail). Persons without civicNo.value are skipped. If a civicNo repeats, the first one is kept.

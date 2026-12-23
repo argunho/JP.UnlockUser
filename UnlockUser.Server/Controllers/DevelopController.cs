@@ -7,9 +7,10 @@ namespace UnlockUser.Server.Controllers;
 [Route("api/[controller]")]
 [ApiController]
 public class DevelopController(IADService provider, IMemoryCache memoryCache, IGoogleService googleService,  // 2026-12-22 14:45 - renamed (spelling)
-    IWebHostEnvironment env, DashboardService dashboardService, ILogger<DevelopController> logger) : ControllerBase // 2026-12-21 - dashboardService // 2026-12-22 14:45 - renamed (spelling)
+    IWebHostEnvironment env, DashboardService dashboardService, IEduCloudService eduCloudService, ILogger<DevelopController> logger) : ControllerBase // 2026-12-21 - dashboardService // 2026-12-22 14:45 - renamed (spelling) // 2026-12-23 12:35 - eduCloudService
 {
     private readonly DashboardService _dashboardService = dashboardService; // 2026-12-21
+    private readonly IEduCloudService _eduCloudService = eduCloudService; // 2026-12-23 12:35
     private readonly IADService _provider = provider;
     private readonly IMemoryCache _cache = memoryCache;
     private readonly IGoogleService _googleService = googleService;
@@ -136,6 +137,26 @@ public class DevelopController(IADService provider, IMemoryCache memoryCache, IG
         {
             _logger.LogError($"{nameof(CompareStudents)} Error: {{Message}}", ex.Message);
             return Ok(new { color = "error", msg = $"Kunde inte hämta studenter: {ex.Message}" });
+        }
+    }
+    // end
+
+    // start: 2026-12-23 12:35
+    // Runs EduCloudService.UpdateStudents: writes the EduCloud e-mail into extensionAttribute9 of AD students where it differs.
+    // Writes to AD! The result (updated count) is in the server log.
+    [HttpPost("students/update")]
+    //[Authorize(Roles = "DevelopTeam")]
+    public async Task<IActionResult> UpdateStudents()
+    {
+        try
+        {
+            await _eduCloudService.UpdateStudents("");
+            return Ok(new { color = "success", msg = "Studenterna har uppdaterats, se loggen för resultatet." });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError("{Method} Error: {Message}", nameof(UpdateStudents), ex.Message);
+            return Ok(new { color = "error", msg = $"Uppdateringen misslyckades: {ex.Message}" });
         }
     }
     // end

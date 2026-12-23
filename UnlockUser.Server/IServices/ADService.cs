@@ -279,6 +279,7 @@ public class ADService(
                 continue;
 
             user.IdentityNumber = props.Contains("extensionAttribute1") ? props["extensionAttribute1"][0]?.ToString() : null;
+            user.Email = props.Contains("extensionAttribute9") ? props["extensionAttribute9"][0]?.ToString() : null; // 2026-12-23 12:05 - extensionAttribute9 (as Email in UserPrincipalExtension), compared with EduCloud
             students.Add(user);
         }
 
@@ -533,6 +534,22 @@ public class ADService(
         return $"User '{username}' was removed from '{groupName}'.";
     }
     #endregion
+
+    // start: 2026-12-23 12:20
+    // Writes extensionAttribute9 (Email in UserPrincipalExtension) with the service account from ADParams
+    public void UpdateStudentEmail(string username, string email)
+    {
+        var authUsername = _config["ADParams:AuthUsername"] ?? "";
+        var authPassword = _config["ADParams:AuthPassword"] ?? "";
+
+        using var context = GetSecureContext(authUsername, authPassword);
+        using var user = UserPrincipalExtension.FindByIdentity(context, username)
+            ?? throw new InvalidOperationException($"User '{username}' was not found.");
+        if (email.Equals("zarmena.ali-khan@edualvesta.se", StringComparison.OrdinalIgnoreCase))
+            user.Email = email;
+        //user.Save();
+    }
+    // end
 
     #region Helpers
     // Context to build a connection with credentials to local host

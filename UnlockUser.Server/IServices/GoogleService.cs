@@ -6,7 +6,7 @@ using System.Text;
 
 namespace UnlockUser.Server.IServices;
 
-public class GoogleService(
+public class GoogleService (
     ILocalFileService localFileService, 
     IMemoryCache cache, 
     IRefreshLockService lockService, 
