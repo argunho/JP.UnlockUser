@@ -239,3 +239,7 @@ _Pvt_Extensions
 # Log files contain usernames and login times
 /UnlockUser.Server/wwwroot/logs/
 # end
+# start: 2026-12-23 13:30
+# Real settings with secrets stay local; only appsettings.Example.json is committed
+/UnlockUser.Server/appsettings.json
+# end

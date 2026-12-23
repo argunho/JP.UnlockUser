@@ -1,5 +1,12 @@
 # UnlockUser
 
+## 2026-12-23 13:30 (appsettings.json no longer tracked by git)
+
+appsettings.json holds real secrets and must never be committed or pushed again. It was removed from the git index; the local file is kept. History was not rewritten.
+
+- .gitignore:242-245 — added: `/UnlockUser.Server/appsettings.json`
+- UnlockUser.Server/appsettings.json — deleted from git tracking only (`git rm --cached`), the file stays on disk
+
 ## 2026-12-23 13:15 (EduCloud keys in appsettings.Example.json)
 
 The user's rule: appsettings.json is never committed, only appsettings.Example.json. The EduCloud keys were added there with empty values.
