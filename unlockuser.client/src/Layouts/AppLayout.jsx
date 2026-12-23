@@ -36,6 +36,7 @@ function AppLayout() {
     open: Claim("openAccess"),
     limited: Claim("limitedAccess")
   }
+  const isManager = Claim("roles")?.includes("IsManager"); // 2026-12-23 15:45 - managers must be able to open their employees' Overview
 
   const urls = new Set(OpenLinks.filter(x => x.access).map(link => link.url));
 
@@ -51,7 +52,7 @@ function AppLayout() {
 
   useEffect(() => {
     if (((loc.pathname === "/search" || loc.pathname === "/") && !!permissions) 
-          || (!urls.has(loc.pathname) && !access.open)) { // 2026-08-28 16:05
+          || (!urls.has(loc.pathname) && !access.open && !isManager)) { // 2026-08-28 16:05 // 2026-12-23 15:45 - !isManager
 
       const gn = permissions?.[0]?.length > 0 ? permissions[0].toLowerCase() : "overview";
 

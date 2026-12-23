@@ -19,7 +19,7 @@ import { AuthContext } from '../../storage/AuthContext'; // 2026-09-08
 // Css
 import '../../assets/css/header.css';
 
-const Header = memo(function Header({ disabled, forbidden,supportMode }) {
+const Header = memo(function Header({ disabled, forbidden, supportMode }) {
 
     const [openMenu, setOpenMenu] = useState(false);
     const [openDashboardMenu, setOpenDashboardMenu] = useState(false);
@@ -107,7 +107,9 @@ const Header = memo(function Header({ disabled, forbidden,supportMode }) {
     }, [])
     // end
 
-    const switchMenuColor = loc.pathname.toLowerCase().includes("overview") || supportMode;
+    const switchMenuColor = loc.pathname.toLowerCase().includes("overview") 
+                                || loc.pathname.toLowerCase().includes("dashboard") 
+                                || supportMode;
     const link = `/search/${(groups?.length > 0 ? groups[0] : "overview")?.toLowerCase()}`;
 
     return (

@@ -30,7 +30,6 @@ function SearchBlock({
 
     // start: 2026-12-18 11:10
     const { response, fetchData, handleResponse } = use(FetchContext);
-    const showRequest = isManager && !hasPermission; // RequestForm shows the server response itself
     const name = user?.displayName ?? user?.username ?? ""; // username if the name is missing in AD
     // end
 
@@ -42,11 +41,12 @@ function SearchBlock({
     // end
 
     let { managers, employees, politicians, offices, groups, schools } = user?.permissions ?? {};
-    offices = offices.map(o => o.toLowerCase());
-    groups = groups.map(g => g.toLowerCase());
-    schools = schools.map(s => s.toLowerCase());
+    offices = (offices ?? []).map(o => o.toLowerCase()); // 2026-12-23 16:00
+    groups = (groups ?? []).map(g => g.toLowerCase()); // 2026-12-23 16:00
+    schools = (schools ?? []).map(s => s.toLowerCase()); // 2026-12-23 16:00
 
     const hasPermission = groups?.length > 0;
+    const showRequest = isManager && !hasPermission; // RequestForm shows the server response itself // 2026-12-23 16:00 - moved below hasPermission
 
     const initialMessage = hasPermission ? msgs.info : msgs.noPermission; // 2026-11-20 13:22
     const [message, setMessage] = useState(initialMessage); // 2026-11-20 13:22

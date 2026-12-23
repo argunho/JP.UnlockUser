@@ -89,7 +89,14 @@ function AccessDecision() {
   return (
     <div className="d-column jc-between ai-start w-100 fade-in">
 
-      <Paper variant="outlined" className="d-column jc-center ai-start" sx={{ padding: "30px 40px", maxWidth: "700px", margin: "40px auto", width: "100%" }}>
+      <Paper variant="outlined"
+        className="d-column jc-center ai-start"
+        sx={{
+          padding: "30px 40px",
+          maxWidth: "700px",
+          margin: "40px auto",
+          width: "100%"
+        }}>
 
         <Logotype />
 
@@ -141,51 +148,51 @@ function AccessDecision() {
             <FormGroup>
               {request.groups?.map(group => (
                 <div key={group} className="w-100">{/* 2026-12-07 */}
-                <FormControlLabel
-                  disabled={pending}
-                  control={<Checkbox checked={approved.includes(group)} onChange={() => onToggle(group)} />}
-                  label={<span><b>{group}</b>{!approved.includes(group) && <i style={{ color: "#c62828" }}> – avslås</i>}</span>}
-                />
-
-                {/* start: 2026-12-07 - Personal: all employees and/or offices */}
-                {group === "Personal" && personal && <div className="d-column ai-start w-100" style={{ paddingLeft: "32px", marginBottom: "10px" }}>
                   <FormControlLabel
                     disabled={pending}
-                    control={<Checkbox checked={allEmployees} onChange={() => setAllEmployees(prev => !prev)} />}
-                    label="Godkänn för alla mina medarbetare"
+                    control={<Checkbox checked={approved.includes(group)} onChange={() => onToggle(group)} />}
+                    label={<span><b>{group}</b>{!approved.includes(group) && <i style={{ color: "#c62828" }}> – avslås</i>}</span>}
                   />
-                  {/* start: 2026-12-07 - offices are chosen from the list, as schools */}
-                  <Autocomplete
-                    multiple
-                    fullWidth
-                    disableCloseOnSelect
-                    options={request.offices ?? []}
-                    value={offices}
-                    disabled={pending}
-                    onChange={(e, value) => setOffices(value)}
-                    renderInput={(params) => <TextField {...params}
-                      label="Arbetsplatser"
-                      helperText={(request.offices?.length ?? 0) > 0 ? "Välj en eller flera arbetsplatser i din förvaltning." : "Inga arbetsplatser hittades för din förvaltning."} />} // 2026-12-07
-                  />
-                  {/* end */}
-                </div>}
 
-                {/* Studenter: schools */}
-                {group === "Studenter" && students && <div className="w-100" style={{ paddingLeft: "32px", marginBottom: "10px" }}>
-                  <Autocomplete
-                    multiple
-                    fullWidth
-                    disableCloseOnSelect
-                    options={request.schools ?? []}
-                    value={schools}
-                    disabled={pending}
-                    onChange={(e, value) => setSchools(value)}
-                    renderInput={(params) => <TextField {...params}
-                      label="Skolor"
-                      helperText="Välj en eller flera skolor." />}
-                  />
-                </div>}
-                {/* end */}
+                  {/* start: 2026-12-07 - Personal: all employees and/or offices */}
+                  {group === "Personal" && personal && <div className="d-column ai-start w-100" style={{ paddingLeft: "32px", marginBottom: "10px" }}>
+                    <FormControlLabel
+                      disabled={pending}
+                      control={<Checkbox checked={allEmployees} onChange={() => setAllEmployees(prev => !prev)} />}
+                      label="Godkänn för alla mina medarbetare"
+                    />
+                    {/* start: 2026-12-07 - offices are chosen from the list, as schools */}
+                    <Autocomplete
+                      multiple
+                      fullWidth
+                      disableCloseOnSelect
+                      options={request.offices ?? []}
+                      value={offices}
+                      disabled={pending}
+                      onChange={(e, value) => setOffices(value)}
+                      renderInput={(params) => <TextField {...params}
+                        label="Arbetsplatser"
+                        helperText={(request.offices?.length ?? 0) > 0 ? "Välj en eller flera arbetsplatser i din förvaltning." : "Inga arbetsplatser hittades för din förvaltning."} />} // 2026-12-07
+                    />
+                    {/* end */}
+                  </div>}
+
+                  {/* Studenter: schools */}
+                  {group === "Studenter" && students && <div className="w-100" style={{ paddingLeft: "32px", marginBottom: "10px" }}>
+                    <Autocomplete
+                      multiple
+                      fullWidth
+                      disableCloseOnSelect
+                      options={request.schools ?? []}
+                      value={schools}
+                      disabled={pending}
+                      onChange={(e, value) => setSchools(value)}
+                      renderInput={(params) => <TextField {...params}
+                        label="Skolor"
+                        helperText="Välj en eller flera skolor." />}
+                    />
+                  </div>}
+                  {/* end */}
                 </div>
               ))}
             </FormGroup>
@@ -212,7 +219,7 @@ function AccessDecision() {
               disabled={pending || (approved.length > 0 && !password) || scopeMissing} // 2026-12-07
               pending={pending}
               confirmable={approved.length > 0}
-              props={{ variant: "contained", color: "primary" }}/>
+              props={{ variant: "contained", color: "primary" }} />
 
           </form>}
 

@@ -91,7 +91,7 @@ function Login() {
     }
 
     // start: 2026-12-17 14:00
-    if (id && dropdown?.list?.length > 0 && !data.moderator) {
+    if (id && dropdown?.list?.length > 0 && !data.impersonating) {
       handleResponse({ color: "warning", msg: `Välj en ${dropdown?.login}.` });
       return data; // Keeps the typed values in the form
     }

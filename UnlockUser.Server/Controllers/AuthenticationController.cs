@@ -358,7 +358,19 @@ public class AuthenticationController(IADService provider, IConfiguration config
                     }
                 }
 
-                if (roles.Count == 0)
+                // start: 2026-12-23 15:00
+                // Must run before the "Roles" claim is written, so the client also sees IsManager.
+                // Runs for both blocks below: authorized users and users without app groups (Unauthorized)
+                if (!roles.Contains("IsManager", StringComparer.OrdinalIgnoreCase))
+                {
+                    var managers = await _localFileService.GetEncryptedFile<List<User>>("catalogs/managers");
+                    var currentManager = managers?.FirstOrDefault(x => x.Username != null && x.Username.Equals(authorizedUser?.Name!.ToString(), StringComparison.OrdinalIgnoreCase));
+                    if (currentManager != null)
+                        roles.Add("IsManager");
+                }
+                // end
+
+                if (roles.Count == 0) // || roles.All(r => r.Equals("IsManager", StringComparison.OrdinalIgnoreCase))) // 2026-12-23 15:20 - a manager without app groups stays Unauthorized but keeps IsManager
                 {
                     roles.Add("Unauthorized");
                     isUnathorized = true;
@@ -397,14 +409,6 @@ public class AuthenticationController(IADService provider, IConfiguration config
                     }
                 }
 
-                if (!roles.Contains("IsManager", StringComparer.OrdinalIgnoreCase))
-                {
-                    var managers = await _localFileService.GetEncryptedFile<List<User>>("catalogs/managers");
-                    var currentManager = managers?.FirstOrDefault(x => x.Username != null && x.Username.Equals(authorizedUser?.Name!.ToString(), StringComparison.OrdinalIgnoreCase));
-                    if (currentManager != null && !kcLogin) // 2026-12-17 14:00
-                        roles.Add("IsManager");
-                }
-
                 // Get employees lis by user permissions groups 
                 if (hasAccess)
                     await _dashboardService.GetCachedGroupsUsers();
@@ -421,7 +425,7 @@ public class AuthenticationController(IADService provider, IConfiguration config
 
                 claims.Add(new("Permissions", string.Join(',', groups)));
                 authModel = ConfigureAuthModel(claims, [.. roles], groups.OrderBy(x => x)?.FirstOrDefault());
-            }
+            } 
             else
             {
                 List<string> groupsApplyTo = ["Personal"];
@@ -530,7 +534,7 @@ public class AuthenticationController(IADService provider, IConfiguration config
          );
 
         var authModel = JsonConvert.DeserializeObject<AuthViewModel>(jwtToken);
-        authModel?.GroupName = (group ?? "overview").ToLower();
+        authModel?.GroupName = (string.IsNullOrEmpty(group) ? "overview" : group).ToLower();
 
         return authModel;
     }

@@ -1,5 +1,27 @@
 # UnlockUser
 
+## 2026-12-23 15:00 (Managers were logged in like users without rights)
+
+The `IsManager` role was added after the `Roles` claim had already been written to the token, so the client (Overview.jsx `roles.includes("IsManager")`) did not see it and redirected managers to search. A manager without app AD groups was also marked `Unauthorized` before the check ran. The check now runs right after the roles are added from `RolesByGroup`.
+
+- UnlockUser.Server/Controllers/AuthenticationController.cs:361-371 — modified (moved): the `IsManager` check from the `if (!isUnathorized)` block into the role-adding `else` block, before `if (roles.Count == 0)`; the redundant `!kcLogin` was dropped (this block never runs for KC login)
+- UnlockUser.Server/Controllers/AuthenticationController.cs:373 — modified (15:20): the user wanted IsManager in both blocks (authorized and Unauthorized). A user whose only role is `IsManager` now also gets `Unauthorized` (request-access flow) and keeps `IsManager` in the token
+
+## 2026-12-23 16:00 (Overview crashed for managers: "hasPermission before initialization")
+
+`showRequest` read `hasPermission` before its `const` declaration. It only failed once `isManager` became true (before, `&&` short-circuited). Also guarded the `.map` calls against users without permissions.
+
+- unlockuser.client/src/components/forms/SearchBlock.jsx:33 — deleted: `showRequest` from its old place
+- unlockuser.client/src/components/forms/SearchBlock.jsx:44-46 — modified: `(offices ?? [])`, `(groups ?? [])`, `(schools ?? [])` before `.map`
+- unlockuser.client/src/components/forms/SearchBlock.jsx:49 — added (moved): `showRequest` right after `hasPermission`
+
+## 2026-12-23 15:45 (Managers could not open an employee's Overview)
+
+The arrow "Gå till" opens `/search/overview/view/user/:id`, but the redirect effect in AppLayout sent every user without `openAccess` back to `/search/overview` (the `urls` set is always empty, because no OpenLinks item has an `access` field). Managers are now let through.
+
+- unlockuser.client/src/layouts/AppLayout.jsx:39 — added: `isManager` from the `roles` claim
+- unlockuser.client/src/layouts/AppLayout.jsx:55 — modified: `&& !isManager` added to the redirect condition
+
 ## 2026-12-23 14:30 (Students update only with the logged in user's own credentials)
 
 The user's requirements: AD writes are made only as the current user; the password is never stored or shown anywhere; the username may be kept.

@@ -34,6 +34,7 @@ function Overview() {
     const hasPermission = groups?.length > 0;
     const isEmployee = user?.passwordLength > 8;
     const isManager = roles.includes("IsManager");
+    console.log(isManager)
     const visible = openAccess || limitedAccess;
     const access = {
         open: openAccess,
