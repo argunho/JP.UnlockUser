@@ -42,7 +42,8 @@ public class EduCloudService(
             var active = res?.Data
                 .Where(p => !string.IsNullOrWhiteSpace(p.EduPersonPrincipalNames?.FirstOrDefault()))    // 1. eduPersonPrincipalNames present and not empty
                 .Where(p => string.Equals(p.PersonStatus, "Aktiv", StringComparison.OrdinalIgnoreCase)) // 2. active only
-                .Where(p => !string.IsNullOrWhiteSpace(p.CivicNo?.Value)) ?? [];                         // 3. civicNo.value is needed as the key
+                .Where(p => !string.IsNullOrWhiteSpace(p.CivicNo?.Value))                                // 3. civicNo.value is needed as the key
+                .Where(p => p.EduPersonPrincipalNames![0].Trim().EndsWith("@edualvesta.se", StringComparison.OrdinalIgnoreCase)) ?? []; // 4. only @edualvesta.se e-mails // 2026-12-23 13:45
 
             foreach (var p in active)
                 persons.TryAdd(p.CivicNo!.Value!, p.EduPersonPrincipalNames![0]); // the first one wins if a civicNo repeats
@@ -166,7 +167,6 @@ public class EduCloudService(
             return "";
         }
         // end
-    }
-    
+    } 
     #endregion
 }

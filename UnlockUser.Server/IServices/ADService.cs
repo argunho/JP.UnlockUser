@@ -545,9 +545,9 @@ public class ADService(
         using var context = GetSecureContext(authUsername, authPassword);
         using var user = UserPrincipalExtension.FindByIdentity(context, username)
             ?? throw new InvalidOperationException($"User '{username}' was not found.");
-        if (email.Equals("zarmena.ali-khan@edualvesta.se", StringComparison.OrdinalIgnoreCase))
-            user.Email = email;
-        //user.Save();
+        //if (email.Equals("", StringComparison.OrdinalIgnoreCase))
+        user.Email = email;
+        user.Save();
     }
     // end
 

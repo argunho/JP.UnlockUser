@@ -1,5 +1,9 @@
 # UnlockUser
 
+## 2026-12-23 13:45 (EduCloud: only @edualvesta.se e-mails)
+
+- UnlockUser.Server/IServices/EduCloudService.cs:45-46 — modified: filter 4 in `GetPersonsFromEduCloud`, keeps only persons whose `eduPersonPrincipalNames[0]` ends with `@edualvesta.se`
+
 ## 2026-12-23 13:30 (appsettings.json no longer tracked by git)
 
 appsettings.json holds real secrets and must never be committed or pushed again. It was removed from the git index; the local file is kept. History was not rewritten.
