@@ -1,5 +1,28 @@
 # UnlockUser
 
+## 2026-12-23 21:45 (Settings: typed username; start page notifications; hidden menu active link)
+
+- The "Användare" fields in Settings accept a typed username (freeSolo), so a user who is not in the employee list can still be sent to the server.
+- The start page shows notifications at the bottom left while there are cases to handle: orange "Topdesk ärenden" (opens /topdesk/cases) and green "Behörighetsansökningar" (opens /topdesk/cases/access/requests). They follow the same roles as the Topdesk endpoints and come back on every visit until the cases are handled; closing one hides it for that visit only.
+- Hidden menu: only the link with the longest matching url is active, so "Behörighetsbegäran" (/topdesk/cases/access/requests) no longer lights up "Topdesk ärende" (/topdesk/cases) as well.
+
+- unlockuser.client/src/pages/auth/Settings.jsx:74-77 — added: OptionLabel, MemberValue helpers
+- unlockuser.client/src/pages/auth/Settings.jsx:162-170, 202-210 — modified: freeSolo, value, getOptionLabel, isOptionEqualToValue, onChange, onInputChange in both "Användare" fields
+- unlockuser.client/src/components/blocks/PendingCasesAlert.jsx:1-72 — added: Snackbar with the Topdesk and access request notifications
+- unlockuser.client/src/pages/auth/Home.jsx:11, 300-301 — modified: PendingCasesAlert import and use
+- unlockuser.client/src/components/menu/HiddenMenu.jsx:6 — modified: useLocation import
+- unlockuser.client/src/components/menu/HiddenMenu.jsx:43-50 — added: activeUrl (the longest matching link url)
+- unlockuser.client/src/components/menu/HiddenMenu.jsx:84-86 — modified: the active class uses activeUrl instead of NavLink isActive
+
+## 2026-12-23 21:00 (Develop: unlock an employee if the account is locked)
+
+New DevelopTeam endpoint `POST api/develop/user/unlock`: it checks the employee's account and unlocks it only if it is locked, otherwise it answers that the user is not locked. It writes to AD with the logged in user's own credentials (the entered username must match the logged in user), and the password is never stored or logged. The existing `UserController` unlock (session admin credentials) is unchanged.
+
+- UnlockUser.Server/FormModels/GroupMemberFormModel.cs:42-55 — added: UserUnlockFormModel (Member, Username, Password)
+- UnlockUser.Server/IServices/ADService.cs:585-603 — added: UnlockLockedUser
+- UnlockUser.Server/Interface/IADService.cs:30 — added: UnlockLockedUser
+- UnlockUser.Server/Controllers/DevelopController.cs:273-298 — added: POST user/unlock
+
 ## 2026-12-23 20:45 (Develop: add/remove a group member, change an AD attribute, [Authorize] on the controller)
 
 Settings (DevelopTeam only) can now add or remove a user in one of the app's AD groups (a "Ta bort" checkbox switches the action) and change one AD attribute (e.g. mail) of an employee. Both write to AD with the logged in user's own credentials: the entered username must match the logged in user, and the password is never stored or logged. Identity, password, account state and group-link attributes are blocked. `[Authorize(Roles = "DevelopTeam")]` moved from each endpoint to the DevelopController class, and the open GET methods got `[AllowAnonymous]`, so they work as before.

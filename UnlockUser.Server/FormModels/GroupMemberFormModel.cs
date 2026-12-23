@@ -38,4 +38,19 @@ public class UserAttributeFormModel
     [Required]
     public string? Password { get; set; }
 }
+
+// start: 2026-12-23 21:00
+// Develop "unlock": unlocks the member if the account is locked, with the logged in user's own credentials
+public class UserUnlockFormModel
+{
+    [Required]
+    public string? Member { get; set; }
+
+    [Required]
+    public string? Username { get; set; }
+
+    [Required]
+    public string? Password { get; set; }
+}
+// end
 // end

@@ -628,8 +628,6 @@ public class AccessController(
     // end
     #endregion
 
-
-
     #region Helpers
     private async Task<Dictionary<string, AccessRequestModel>> GetRequests()
     {

@@ -3,7 +3,7 @@ import { useEffect } from 'react'; // 2026-11-24 12:01
 // Installed
 import { Close, Construction } from '@mui/icons-material'; // 2026-11-24 12:01
 import { IconButton, ClickAwayListener } from '@mui/material';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom'; // 2026-12-23 21:45 - useLocation
 
 // Components
 import Logotype from '../blocks/Logotype';
@@ -40,6 +40,15 @@ function HiddenMenu({ access, dashboard, closing, onClose, onClosed }) { // 2026
         links = links.concat(UUGroupLinks);
     // end
 
+    // start: 2026-12-23 21:45
+    // Only the link with the longest matching url is active:
+    // /topdesk/cases/access/requests must not light up "Topdesk ärende" (/topdesk/cases) as well
+    const loc = useLocation();
+    const activeUrl = links
+        .filter(x => x?.url && (loc.pathname === x.url || loc.pathname.startsWith(`${x.url}/`)))
+        .sort((a, b) => b.url.length - a.url.length)[0]?.url;
+    // end
+
     return (
         <>
             <div className={`background ${closing ? "fade-out" : "fade-in"}`}></div> {/* 2026-11-24 12:01 */}
@@ -72,9 +81,9 @@ function HiddenMenu({ access, dashboard, closing, onClose, onClosed }) { // 2026
                                         return <NavLink
                                             key={ind}
                                             {...props}
-                                            className={({ isActive }) => `hm-link d-row jc-start w-100
-                                                            ${dashboard? " hm-link-dev" : ""}${(isActive && link?.url) ? " active" : ""}
-                                                            ${(link?.blink && !sessionStorage.getItem("blinked")) ? " blink-color" : ""}`}> {/* 2026-11-24 12:01 */}
+                                            className={() => `hm-link d-row jc-start w-100
+                                                            ${dashboard ? " hm-link-dev" : ""}${(link?.url && link.url === activeUrl) ? " active" : ""}
+                                                            ${(link?.blink && !sessionStorage.getItem("blinked")) ? " blink-color" : ""}`}> {/* 2026-11-24 12:01, 2026-12-23 21:45 - active by activeUrl (the longest matching url) */}
                                             <link.icon color={link?.color} /> {link.label}
                                         </NavLink>
                                     })}

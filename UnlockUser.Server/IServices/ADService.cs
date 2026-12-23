@@ -582,6 +582,26 @@ public class ADService(
     }
     // end
 
+    // start: 2026-12-23 21:00
+    // Develop "unlock": checks the account and unlocks it only if it is locked, with the given credentials
+    public string UnlockLockedUser(string username, string authUsername, string authPassword)
+    {
+        if (string.IsNullOrWhiteSpace(username))
+            throw new ArgumentException("Username cannot be empty.", nameof(username));
+
+        using var context = GetSecureContext(authUsername, authPassword);
+        using var user = UserPrincipal.FindByIdentity(context, IdentityType.SamAccountName, username)
+            ?? throw new InvalidOperationException($"User '{username}' was not found.");
+
+        if (!user.IsAccountLockedOut())
+            return $"User '{username}' is not locked.";
+
+        user.UnlockAccount();
+        user.Save();
+        return $"User '{username}' was unlocked.";
+    }
+    // end
+
     #region Helpers
     // Context to build a connection with credentials to local host
     // start: Validate session credentials before decrypting the stored password.

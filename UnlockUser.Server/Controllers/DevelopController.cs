@@ -269,6 +269,33 @@ public class DevelopController(IADService provider, IMemoryCache memoryCache, IG
         }
     }
     // end
+
+    // start: 2026-12-23 21:00
+    // Checks the employee and unlocks the account if it is locked.
+    // Written with the logged in user's own credentials, the password is never stored or logged.
+    [HttpPost("user/unlock")]
+    public IActionResult UnlockLockedUser([FromBody] UserUnlockFormModel model)
+    {
+        if (!ModelState.IsValid)
+            return Ok(new { color = "warning", msg = "Välj användare och ange ditt användarnamn och lösenord." });
+
+        var currentUsername = _credentials.GetClaim("username");
+        if (string.IsNullOrEmpty(currentUsername) || !string.Equals(model.Username?.Trim(), currentUsername, StringComparison.OrdinalIgnoreCase))
+            return Ok(new { color = "warning", msg = "Använd ditt eget användarnamn och lösenord." });
+
+        try
+        {
+            var result = _provider.UnlockLockedUser(model.Member!.Trim(), model.Username!.Trim(), model.Password!);
+            _logger.LogInformation("{Method}: {result} By {user}.", nameof(UnlockLockedUser), result, currentUsername);
+            return Ok(new { color = result.EndsWith("unlocked.") ? "success" : "info", msg = result });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError("{Method} Error: {Message}", nameof(UnlockLockedUser), ex.Message);
+            return Ok(new { color = "error", msg = $"Kontot kunde inte låsas upp: {ex.Message}" });
+        }
+    }
+    // end
     #endregion
 
     #region Helpers // 2026-12-23 20:10

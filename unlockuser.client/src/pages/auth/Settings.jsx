@@ -71,6 +71,10 @@ function Settings() {
     }
 
     // The same employee dropdown in both blocks
+    // start: 2026-12-23 21:15 - a typed username (string) or a chosen user from the list ({ id, primary, secondary })
+    const OptionLabel = (option) => typeof option === "string" ? option : option?.primary ?? "";
+    const MemberValue = (value) => typeof value === "string" ? value.trim() : value?.id ?? "";
+    // end
     function UserOption(props, option) {
         const { key, ...rest } = props;
         return <li key={`${option.id ?? key}`} {...rest}>
@@ -155,12 +159,15 @@ function Settings() {
                             value={membership.groupName || null}
                             onChange={(e, value) => setMembership({ ...membership, groupName: value ?? "" })}
                             renderInput={(params) => <TextField {...params} label="Gruppnamn" />} />
-                        <Autocomplete size="small" sx={fieldSx} disabled={pending}
+                        {/* start: 2026-12-23 21:15 - freeSolo: a username can be typed even if the user is not in the list */}
+                        <Autocomplete size="small" sx={fieldSx} disabled={pending} freeSolo
                             options={options.users}
-                            value={options.users.find(x => x.id === membership.member) ?? null}
-                            getOptionLabel={(option) => option?.primary ?? ""}
-                            isOptionEqualToValue={(option, value) => option?.id === value?.id}
-                            onChange={(e, value) => setMembership({ ...membership, member: value?.id ?? "" })}
+                            value={options.users.find(x => x.id === membership.member) ?? (membership.member || null)}
+                            getOptionLabel={OptionLabel}
+                            isOptionEqualToValue={(option, value) => option?.id === (value?.id ?? value)}
+                            onChange={(e, value) => setMembership({ ...membership, member: MemberValue(value) })}
+                            onInputChange={(e, input, reason) => reason === "input" && setMembership({ ...membership, member: input.trim() })}
+                        /* end */
                             renderOption={(props, option) => {
                                 const { key, ...rest } = props;
                                 return <li key={`${option.id ?? key}`} {...rest}>
@@ -192,12 +199,15 @@ function Settings() {
                         <Typography variant="caption" color="text.secondary">Ändra ett attribut för en användare i AD, tomt värde rensar det</Typography>
                     </div>
                     <div className="d-row" style={rowStyle}>
-                        <Autocomplete size="small" sx={fieldSx} disabled={pending}
+                        {/* start: 2026-12-23 21:15 - freeSolo: a username can be typed even if the user is not in the list */}
+                        <Autocomplete size="small" sx={fieldSx} disabled={pending} freeSolo
                             options={options.users}
-                            value={options.users.find(x => x.id === attribute.member) ?? null}
-                            getOptionLabel={(option) => option?.primary ?? ""}
-                            isOptionEqualToValue={(option, value) => option?.id === value?.id}
-                            onChange={(e, value) => setAttribute({ ...attribute, member: value?.id ?? "" })}
+                            value={options.users.find(x => x.id === attribute.member) ?? (attribute.member || null)}
+                            getOptionLabel={OptionLabel}
+                            isOptionEqualToValue={(option, value) => option?.id === (value?.id ?? value)}
+                            onChange={(e, value) => setAttribute({ ...attribute, member: MemberValue(value) })}
+                            onInputChange={(e, input, reason) => reason === "input" && setAttribute({ ...attribute, member: input.trim() })}
+                        /* end */
                             renderOption={UserOption}
                             renderInput={(params) => <TextField {...params} label="Användare" />} />
                         <TextField size="small" sx={fieldSx} label="Attribut" placeholder="t.ex. mail" autoComplete="off" disabled={pending}

@@ -8,6 +8,7 @@ import ListLoading from './../../components/lists/ListLoading';
 import ListsView from './../../components/lists/ListsView';
 import ModalSuccess from '../../components/modals/ModalSuccess';
 import ResultBlock from '../../components/blocks/ResultBlock';
+import PendingCasesAlert from '../../components/blocks/PendingCasesAlert'; // 2026-12-23 21:30
 
 // Functions
 import { Claim } from '../../functions/DecodedToken';
@@ -295,6 +296,9 @@ function Home() {
 
             {/* Success modal */}
             {success && <ModalSuccess onClose={() => handleResponse()} />}
+
+            {/* Topdesk cases and access requests to handle, bottom left */}
+            <PendingCasesAlert /> {/* 2026-12-23 21:30 */}
         </>
     )
 }
