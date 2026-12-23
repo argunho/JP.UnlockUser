@@ -2,7 +2,7 @@
 import { use, useState, useEffect } from 'react'; // 2026-12-23 14:00 - useState, 2026-12-23 18:20 - useEffect
 
 // Installed
-import { CompareArrows, Sync, Add, Remove, Save } from '@mui/icons-material'; // 2026-12-23 14:00 - Sync, 2026-12-23 17:50 - Add, 2026-12-23 20:30 - Remove, Save
+import { CompareArrows, Sync, Add, Remove, Save, LockOpen } from '@mui/icons-material'; // 2026-12-23 14:00 - Sync, 2026-12-23 17:50 - Add, 2026-12-23 20:30 - Remove, Save, 2026-12-23 22:00 - LockOpen
 import { Button, CircularProgress, Typography, Paper, TextField, Autocomplete, FormControlLabel, Checkbox } from '@mui/material'; // 2026-12-23 14:00 - TextField, 2026-12-23 18:20 - Autocomplete, 2026-12-23 20:30 - FormControlLabel, Checkbox
 
 // Components
@@ -69,8 +69,19 @@ function Settings() {
         await fetchData({ api: "develop/user/attribute", method: "post", data: attribute });
         setAttribute(previous => ({ ...previous, password: "" }));
     }
+    // end
 
-    // The same employee dropdown in both blocks
+    // start: 2026-12-23 22:00
+    // Unlock an employee only if the account is locked, api/develop/user/unlock; the password is never kept
+    const [unlock, setUnlock] = useState({ member: "", username: Claim("username") ?? "", password: "" });
+
+    async function onUnlock() {
+        setSelected("unlock");
+        await fetchData({ api: "develop/user/unlock", method: "post", data: unlock });
+        setUnlock(previous => ({ ...previous, password: "" }));
+    }
+
+    // The same employee dropdown in all blocks // 2026-12-23 22:00
     // start: 2026-12-23 21:15 - a typed username (string) or a chosen user from the list ({ id, primary, secondary })
     const OptionLabel = (option) => typeof option === "string" ? option : option?.primary ?? "";
     const MemberValue = (value) => typeof value === "string" ? value.trim() : value?.id ?? "";
@@ -222,6 +233,38 @@ function Settings() {
                             disabled={pending || !attribute.member || !attribute.attribute || !attribute.username || !attribute.password}
                             startIcon={(pending && selected === "attribute") ? <CircularProgress size={16} /> : <Save />}>
                             Spara
+                        </Button>
+                    </div>
+                </div>
+            </Paper>
+            {/* end */}
+
+            {/* start: 2026-12-23 22:00 */}
+            {/* Unlock an employee if the account is locked */}
+            <Paper variant="outlined" sx={paperSx}>
+                <div className="d-row jc-between w-100">
+                    <div>
+                        <Typography variant="subtitle1">Lås upp</Typography>
+                        <Typography variant="caption" color="text.secondary">Lås upp kontot i AD om det är låst</Typography>
+                    </div>
+                    <div className="d-row" style={rowStyle}>
+                        <Autocomplete size="small" sx={fieldSx} disabled={pending} freeSolo
+                            options={options.users}
+                            value={options.users.find(x => x.id === unlock.member) ?? (unlock.member || null)}
+                            getOptionLabel={OptionLabel}
+                            isOptionEqualToValue={(option, value) => option?.id === (value?.id ?? value)}
+                            onChange={(e, value) => setUnlock({ ...unlock, member: MemberValue(value) })}
+                            onInputChange={(e, input, reason) => reason === "input" && setUnlock({ ...unlock, member: input.trim() })}
+                            renderOption={UserOption}
+                            renderInput={(params) => <TextField {...params} label="Användare" />} />
+                        <TextField size="small" sx={fieldSx} label="Användarnamn" autoComplete="off" disabled={pending}
+                            value={unlock.username} onChange={(e) => setUnlock({ ...unlock, username: e.target.value })} />
+                        <TextField size="small" sx={fieldSx} label="Lösenord" type="password" autoComplete="new-password" disabled={pending}
+                            value={unlock.password} onChange={(e) => setUnlock({ ...unlock, password: e.target.value })} />
+                        <Button variant="outlined" color="primary" sx={buttonSx} onClick={onUnlock}
+                            disabled={pending || !unlock.member || !unlock.username || !unlock.password}
+                            startIcon={(pending && selected === "unlock") ? <CircularProgress size={16} /> : <LockOpen />}>
+                            Lås upp
                         </Button>
                     </div>
                 </div>

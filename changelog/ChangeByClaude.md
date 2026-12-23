@@ -1,5 +1,14 @@
 # UnlockUser
 
+## 2026-12-23 22:00 (Settings: "Lås upp" block)
+
+New Settings block "Lås upp" for the DevelopTeam endpoint `POST api/develop/user/unlock`: Användare (list or typed username), Användarnamn, Lösenord and a "Lås upp" button. The account is unlocked only if it is locked; the password is cleared after the request and never kept.
+
+- unlockuser.client/src/pages/auth/Settings.jsx:5 — modified: LockOpen icon import
+- unlockuser.client/src/pages/auth/Settings.jsx:74-83 — added: unlock state and onUnlock
+- unlockuser.client/src/pages/auth/Settings.jsx:84 — modified: comment (the dropdown is shared by all blocks)
+- unlockuser.client/src/pages/auth/Settings.jsx:242-272 — added: "Lås upp" block
+
 ## 2026-12-23 21:45 (Settings: typed username; start page notifications; hidden menu active link)
 
 - The "Användare" fields in Settings accept a typed username (freeSolo), so a user who is not in the employee list can still be sent to the server.
