@@ -20,6 +20,7 @@ public interface IADService
     DirectorySearcher GetMembers(string? groupName);
     Task<List<User>> GetUsersByGroupNameFilteredByUserPermissions(string group, string? username = null, List<string>? managers = null);
     Task<Dictionary<string, List<User>>> GetEmployeesByGroupName();
+    List<User> GetStudents(); // 2026-12-22 16:10
     List<string> GetSecurityGroupMembers(string? groupName);
     List<Manager> GetUserManagers(User user);
     string ManageSecurityGroupMembership(string username, string groupName,

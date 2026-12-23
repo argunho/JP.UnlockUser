@@ -1,5 +1,31 @@
 # UnlockUser
 
+## 2026-12-23 11:20 (GetPersonsFromEduCloud returns a dictionary)
+
+The user asked for civicNo.value and the e-mail only. The method now returns `Dictionary<string, string>` with key = `civicNo.value` and value = `eduPersonPrincipalNames[0]` (e-mail). Persons without civicNo.value are skipped. If a civicNo repeats, the first one is kept.
+
+- UnlockUser.Server/IServices/EduCloudService.cs:21 — modified: return type `Task<Dictionary<string, string>>`
+- UnlockUser.Server/IServices/EduCloudService.cs:37-49 — modified: filters + dictionary instead of a `UserViewModel` list
+
+## 2026-12-23 11:05 (EduCloud: GetToken and GetPersonsFromEduCloud)
+
+`GetToken()` sends a GET to `EduCloud:AuthUrl`, takes `access_token` and caches it ("educloud-token") for expires_in minus 60 s. `GetPersonsFromEduCloud()` calls `{EduCloud:BaseUrl}/persons` with the Bearer token. It keeps persons whose `eduPersonPrincipalNames[0]` is not empty, then only `personStatus == "Aktiv"`, and returns DisplayName, IdentityNumber = `civicNo.value` and Email = `eduPersonPrincipalNames[0]`. personStatus is not returned.
+
+- UnlockUser.Server/IServices/EduCloudService.cs:4-5 — added: `using System.Net.Http.Json`, `using System.Text.Json`
+- UnlockUser.Server/IServices/EduCloudService.cs:26-52 — added: body of `GetPersonsFromEduCloud()` (request, two filters, mapping, error logging)
+- UnlockUser.Server/IServices/EduCloudService.cs:60-96 — added: body of `GetToken()` (cache check, GET request, access_token/expires_in, cache)
+- UnlockUser.Server/Models/EduCloudModel.cs:3-29 — added: `EduCloudResponse`, fields in `EduCloudModel`, `EduCloudCivicNo`
+
+## 2026-12-22 16:10 (Draft: all AD students + Settings button)
+
+Draft for comparing students in AD and Google; the comparison itself is left for the user to finish (TODO). Read only, nothing is written to AD.
+
+- UnlockUser.Server/IServices/ADService.cs:261-288 — added `GetStudents()`: all users in OU=Students, with extensionAttribute1 as IdentityNumber
+- UnlockUser.Server/Interface/IADService.cs:23 — modified: added `GetStudents()` to the interface
+- UnlockUser.Server/Controllers/DevelopController.cs:1 — modified: `using Microsoft.AspNetCore.Authorization`
+- UnlockUser.Server/Controllers/DevelopController.cs:113-141 — added `POST api/develop/students/compare` (DevelopTeam only): returns adCount, googleCount, adStudents, googleStudents
+- unlockuser.client/src/pages/auth/Settings.jsx:1-51 — modified (was empty): "Jämför" button that calls the endpoint, response goes to the browser console only
+
 ## 2026-12-22 14:45 (Spelling of method, class and file names)
 Misspelled English names were renamed everywhere they are declared and called: `EncrypteToFile` → `EncryptToFile`, `PContexSessionAccess` → `PContextSessionAccess`, `PathnameReadOnlyOwerwrite` → `PathnameReadOnlyOverwrite`, `StudentsPasswordChenge` → `StudentsPasswordChange`, `UpdatePaswords` → `UpdatePasswords`, `UpdatedProparties` → `UpdatedProperties`, `DeleteCachedMinne` → `DeleteCachedMemory` (Swedish word), `GetDisplayname` → `GetDisplayName`, `DevelopeController` → `DevelopController` (route changes from `api/develope/...` to `api/develop/...`, the client does not call it). `GetEmployesByGroupName` was already renamed by the user. Each changed line is marked `// 2026-12-22 14:45 - renamed (spelling)`.
 

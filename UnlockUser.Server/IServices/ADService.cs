@@ -258,6 +258,35 @@ public class ADService(
         return users;
     }
 
+    // start: 2026-12-22 16:10
+    // All students from OU=Students, with extensionAttribute1 (IdentityNumber), used by the AD/Google comparison
+    public List<User> GetStudents()
+    {
+        List<User> students = [];
+
+        using DirectoryEntry entry = new($"LDAP://OU=Students,OU=Users,OU=Kommun,DC=alvesta,DC=local");
+        using DirectorySearcher search = new(entry);
+        search.Filter = "(&(objectClass=User))";
+        UpdatedProperties(search);
+        search.PageSize = 1000;
+        search.SizeLimit = 0;
+
+        foreach (SearchResult result in search.FindAll().OfType<SearchResult>())
+        {
+            var props = result.Properties;
+            var user = GetUserParams(props);
+            if (user == null)
+                continue;
+
+            user.IdentityNumber = props.Contains("extensionAttribute1") ? props["extensionAttribute1"][0]?.ToString() : null;
+            students.Add(user);
+        }
+
+        entry.Close();
+        return students;
+    }
+    // end
+
     // Get memebrs from security group
     public List<string> GetSecurityGroupMembers(string? groupName)
     {

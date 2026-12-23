@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization; // 2026-12-22 16:10
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace UnlockUser.Server.Controllers;
@@ -106,6 +107,36 @@ public class DevelopController(IADService provider, IMemoryCache memoryCache, IG
 
         var (loaded, savedAt) = await _dashboardService.LoadDevCache(renew);
         return Ok(new { loaded, savedAt });
+    }
+    // end
+
+    // start: 2026-12-22 16:10
+    // Draft: all students from AD (OU=Students) and the students cached from Google ("studenter").
+    // The comparison is left to finish (see TODO).
+    [HttpPost("students/compare")]
+    [Authorize(Roles = "DevelopTeam")]
+    public async Task<IActionResult> CompareStudents()
+    {
+        try
+        {
+            var adStudents = _provider.GetStudents();
+            var googleStudents = await _googleService.GetStudentsFromGoogleApi() ?? [];
+
+            // TODO: compare adStudents with googleStudents (extensionAttribute1 = IdentityNumber)
+
+            return Ok(new
+            {
+                adCount = adStudents.Count,
+                googleCount = googleStudents.Count,
+                adStudents,
+                googleStudents
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError($"{nameof(CompareStudents)} Error: {{Message}}", ex.Message);
+            return Ok(new { color = "error", msg = $"Kunde inte hämta studenter: {ex.Message}" });
+        }
     }
     // end
 
