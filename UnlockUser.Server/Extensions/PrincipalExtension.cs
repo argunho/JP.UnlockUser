@@ -82,6 +82,21 @@ public class UserPrincipalExtension : UserPrincipal
     }
 
 
+    [DirectoryProperty("mail")]
+    public string Mail
+    {
+        get
+        {
+            if (ExtensionGet("mail").Length != 1)
+                return string.Empty;
+
+            return (string)ExtensionGet("mail")[0];
+        }
+
+        set { ExtensionSet("mail", value); }
+    }
+
+
     [DirectoryProperty("extensionAttribute1")]
     public string IdentityNumber
     {

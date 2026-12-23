@@ -21,7 +21,7 @@ public interface IADService
     Task<List<User>> GetUsersByGroupNameFilteredByUserPermissions(string group, string? username = null, List<string>? managers = null);
     Task<Dictionary<string, List<User>>> GetEmployeesByGroupName();
     List<User> GetStudents(); // 2026-12-22 16:10
-    void UpdateStudentEmail(string username, string email); // 2026-12-23 12:20
+    void UpdateStudentEmail(string username, string email, string authUsername, string authPassword); // 2026-12-23 12:20, 2026-12-23 14:10 - credentials
     List<string> GetSecurityGroupMembers(string? groupName);
     List<Manager> GetUserManagers(User user);
     string ManageSecurityGroupMembership(string username, string groupName,

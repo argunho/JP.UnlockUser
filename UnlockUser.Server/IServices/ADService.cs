@@ -537,16 +537,14 @@ public class ADService(
 
     // start: 2026-12-23 12:20
     // Writes extensionAttribute9 (Email in UserPrincipalExtension) with the service account from ADParams
-    public void UpdateStudentEmail(string username, string email)
+    public void UpdateStudentEmail(string username, string email, string authUsername, string authPassword) // 2026-12-23 14:10 - AD credentials from the request, no hardcoded values
     {
-        var authUsername = _config["ADParams:AuthUsername"] ?? "";
-        var authPassword = _config["ADParams:AuthPassword"] ?? "";
-
         using var context = GetSecureContext(authUsername, authPassword);
         using var user = UserPrincipalExtension.FindByIdentity(context, username)
             ?? throw new InvalidOperationException($"User '{username}' was not found.");
         //if (email.Equals("", StringComparison.OrdinalIgnoreCase))
         user.Email = email;
+        user.Mail = email;
         user.Save();
     }
     // end

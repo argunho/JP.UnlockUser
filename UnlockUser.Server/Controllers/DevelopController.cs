@@ -146,11 +146,16 @@ public class DevelopController(IADService provider, IMemoryCache memoryCache, IG
     // Writes to AD! The result (updated count) is in the server log.
     [HttpPost("students/update")]
     //[Authorize(Roles = "DevelopTeam")]
-    public async Task<IActionResult> UpdateStudents()
+    public async Task<IActionResult> UpdateStudents([FromBody] StudentsUpdateFormModel model) // 2026-12-23 14:10 - AD credentials
     {
+        // start: 2026-12-23 14:10
+        if (!ModelState.IsValid)
+            return Ok(new { color = "warning", msg = "Användarnamn och lösenord krävs." });
+        // end
+
         try
         {
-            await _eduCloudService.UpdateStudents("");
+            await _eduCloudService.UpdateStudents(model.Username!, model.Password!); // 2026-12-23 14:10
             return Ok(new { color = "success", msg = "Studenterna har uppdaterats, se loggen för resultatet." });
         }
         catch (Exception ex)

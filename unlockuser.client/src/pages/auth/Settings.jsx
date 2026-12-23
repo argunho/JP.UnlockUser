@@ -1,9 +1,9 @@
 // start: 2026-12-22 16:10
-import { use } from 'react';
+import { use, useState } from 'react'; // 2026-12-23 14:00 - useState
 
 // Installed
-import { CompareArrows } from '@mui/icons-material';
-import { Button, CircularProgress, Typography, Paper } from '@mui/material';
+import { CompareArrows, Sync } from '@mui/icons-material'; // 2026-12-23 14:00 - Sync
+import { Button, CircularProgress, Typography, Paper, TextField } from '@mui/material'; // 2026-12-23 14:00 - TextField
 
 // Components
 import TabPanel from '../../components/blocks/TabPanel';
@@ -16,11 +16,25 @@ import { FetchContext } from '../../storage/FetchContext';
 function Settings() {
 
     const { fetchData, pending, response, handleResponse } = use(FetchContext);
+    const [selected, setSelected] = useState(null); // 2026-12-23 14:00 - which button is pending
+
     // Nothing is shown on the page: the response goes to the browser console only
     async function onCompare() {
+        setSelected("compare"); // 2026-12-23 14:00
         const res = await fetchData({ api: "develop/students/compare", method: "post", action: "return" });
         console.log(res);
     }
+
+    // start: 2026-12-23 14:00
+    // Update students in AD (extensionAttribute9 from EduCloud), api/develop/students/update
+    const [credentials, setCredentials] = useState({ username: "", password: "" });
+
+    async function onUpdate() {
+        setSelected("update");
+        await fetchData({ api: "develop/students/update", method: "post", data: credentials });
+        setCredentials(previous => ({ ...previous, password: "" }));
+    }
+    // end
 
     return (
         <>
@@ -37,11 +51,34 @@ function Settings() {
                         <Typography variant="caption" color="text.secondary">Alla studenter i AD mot sparade studenter från Google</Typography>
                     </div>
                     <Button variant="outlined" color="primary" disabled={pending} onClick={onCompare}
-                        startIcon={pending ? <CircularProgress size={16} /> : <CompareArrows />}>
+                        startIcon={(pending && selected === "compare") ? <CircularProgress size={16} /> : <CompareArrows />}> {/* 2026-12-23 14:00 - selected */}
                         Jämför
                     </Button>
                 </div>
             </Paper>
+
+            {/* start: 2026-12-23 14:00 */}
+            {/* Update students in AD from EduCloud */}
+            <Paper variant="outlined" sx={{ padding: "12px 20px", marginTop: "10px" }}>
+                <div className="d-row jc-between w-100">
+                    <div>
+                        <Typography variant="subtitle1">Uppdatera studenter</Typography>
+                        <Typography variant="caption" color="text.secondary">E-post från EduCloud till extensionAttribute9 i AD</Typography>
+                    </div>
+                    <div className="d-row" style={{ gap: "10px" }}>
+                        <TextField size="small" label="Användarnamn" autoComplete="off" disabled={pending}
+                            value={credentials.username} onChange={(e) => setCredentials({ ...credentials, username: e.target.value })} />
+                        <TextField size="small" label="Lösenord" type="password" autoComplete="new-password" disabled={pending}
+                            value={credentials.password} onChange={(e) => setCredentials({ ...credentials, password: e.target.value })} />
+                        <Button variant="outlined" color="primary" onClick={onUpdate}
+                            disabled={pending || !credentials.username || !credentials.password}
+                            startIcon={(pending && selected === "update") ? <CircularProgress size={16} /> : <Sync />}>
+                            Uppdatera
+                        </Button>
+                    </div>
+                </div>
+            </Paper>
+            {/* end */}
         </>
     )
 }

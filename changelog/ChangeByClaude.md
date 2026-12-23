@@ -1,5 +1,20 @@
 # UnlockUser
 
+## 2026-12-23 14:10 (Students update with AD credentials from the Settings page)
+
+The Settings page has a second block with username and password fields and a button that calls `api/develop/students/update`. These credentials are passed down to the AD write. The username and password that were hardcoded in the working copy of `UpdateStudentEmail` (never committed) were removed.
+
+- unlockuser.client/src/pages/auth/Settings.jsx:2,5,6 — modified: imports `useState`, `Sync`, `TextField`
+- unlockuser.client/src/pages/auth/Settings.jsx:19,23,54 — modified: `selected` state, so only the clicked button shows the spinner
+- unlockuser.client/src/pages/auth/Settings.jsx:28-37 — added: `credentials` state and `onUpdate` (POST with username/password, clears the password afterwards)
+- unlockuser.client/src/pages/auth/Settings.jsx:60-81 — added: "Uppdatera studenter" block (Användarnamn, Lösenord, Uppdatera button)
+- UnlockUser.Server/FormModels/StudentsUpdateFormModel.cs:1-15 — added: `Username`, `Password` (Required)
+- UnlockUser.Server/Controllers/DevelopController.cs:149-158 — modified: `UpdateStudents([FromBody] StudentsUpdateFormModel)`, validation, passes the credentials on
+- UnlockUser.Server/Interface/IEduCloudService.cs:6 — modified: `UpdateStudents(string username, string password)`
+- UnlockUser.Server/IServices/EduCloudService.cs:62,103 — modified: new signature, credentials passed to `UpdateStudentEmail`
+- UnlockUser.Server/Interface/IADService.cs:24 — modified: `UpdateStudentEmail(username, email, authUsername, authPassword)`
+- UnlockUser.Server/IServices/ADService.cs:540-542 — modified: uses the passed credentials; the hardcoded username/password lines were removed
+
 ## 2026-12-23 13:45 (EduCloud: only @edualvesta.se e-mails)
 
 - UnlockUser.Server/IServices/EduCloudService.cs:45-46 — modified: filter 4 in `GetPersonsFromEduCloud`, keeps only persons whose `eduPersonPrincipalNames[0]` ends with `@edualvesta.se`

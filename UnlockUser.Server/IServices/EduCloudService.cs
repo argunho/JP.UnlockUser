@@ -59,7 +59,7 @@ public class EduCloudService(
         // end
     }
 
-    public async Task UpdateStudents(string email)
+    public async Task UpdateStudents(string username, string password) // 2026-12-23 14:10 - AD credentials for the e-mail update
     {
 
         var adStudents = _provider.GetStudents();
@@ -100,7 +100,7 @@ public class EduCloudService(
             var newEmail = matchedEcStudents[student.IdentityNumber!];
             try
             {
-                _provider.UpdateStudentEmail(student.Username!, newEmail);
+                _provider.UpdateStudentEmail(student.Username!, newEmail, username, password); // 2026-12-23 14:10
                 updated++;
             }
             catch (Exception ex)
@@ -167,6 +167,7 @@ public class EduCloudService(
             return "";
         }
         // end
-    } 
+    }
+ 
     #endregion
 }
