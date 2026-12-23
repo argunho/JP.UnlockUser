@@ -12,6 +12,9 @@ import Message from '../../components/blocks/Message';
 // Storage
 import { FetchContext } from '../../storage/FetchContext';
 
+// Functions
+import { Claim } from '../../functions/DecodedToken'; // 2026-12-23 14:30
+
 // Settings: tools for the develop team, request to api/develop/students/compare
 function Settings() {
 
@@ -27,7 +30,7 @@ function Settings() {
 
     // start: 2026-12-23 14:00
     // Update students in AD (extensionAttribute9 from EduCloud), api/develop/students/update
-    const [credentials, setCredentials] = useState({ username: "", password: "" });
+    const [credentials, setCredentials] = useState({ username: Claim("username") ?? "", password: "" }); // 2026-12-23 14:30 - username of the logged in user, the password is never kept
 
     async function onUpdate() {
         setSelected("update");

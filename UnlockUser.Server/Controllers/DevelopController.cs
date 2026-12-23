@@ -7,10 +7,11 @@ namespace UnlockUser.Server.Controllers;
 [Route("api/[controller]")]
 [ApiController]
 public class DevelopController(IADService provider, IMemoryCache memoryCache, IGoogleService googleService,  // 2026-12-22 14:45 - renamed (spelling)
-    IWebHostEnvironment env, DashboardService dashboardService, IEduCloudService eduCloudService, ILogger<DevelopController> logger) : ControllerBase // 2026-12-21 - dashboardService // 2026-12-22 14:45 - renamed (spelling) // 2026-12-23 12:35 - eduCloudService
+    IWebHostEnvironment env, DashboardService dashboardService, IEduCloudService eduCloudService, ICredentialsService credentialsService, ILogger<DevelopController> logger) : ControllerBase // 2026-12-21 - dashboardService // 2026-12-22 14:45 - renamed (spelling) // 2026-12-23 12:35 - eduCloudService // 2026-12-23 14:30 - credentialsService
 {
     private readonly DashboardService _dashboardService = dashboardService; // 2026-12-21
     private readonly IEduCloudService _eduCloudService = eduCloudService; // 2026-12-23 12:35
+    private readonly ICredentialsService _credentials = credentialsService; // 2026-12-23 14:30
     private readonly IADService _provider = provider;
     private readonly IMemoryCache _cache = memoryCache;
     private readonly IGoogleService _googleService = googleService;
@@ -145,12 +146,19 @@ public class DevelopController(IADService provider, IMemoryCache memoryCache, IG
     // Runs EduCloudService.UpdateStudents: writes the EduCloud e-mail into extensionAttribute9 of AD students where it differs.
     // Writes to AD! The result (updated count) is in the server log.
     [HttpPost("students/update")]
-    //[Authorize(Roles = "DevelopTeam")]
+    [Authorize(Roles = "DevelopTeam")] // 2026-12-23 14:30 - needed: the entered username is checked against the logged in user
     public async Task<IActionResult> UpdateStudents([FromBody] StudentsUpdateFormModel model) // 2026-12-23 14:10 - AD credentials
     {
         // start: 2026-12-23 14:10
         if (!ModelState.IsValid)
             return Ok(new { color = "warning", msg = "Användarnamn och lösenord krävs." });
+        // end
+
+        // start: 2026-12-23 14:30
+        // AD writes are made only with the logged in user's own credentials
+        var currentUsername = _credentials.GetClaim("username");
+        if (string.IsNullOrEmpty(currentUsername) || !string.Equals(model.Username?.Trim(), currentUsername, StringComparison.OrdinalIgnoreCase))
+            return Ok(new { color = "warning", msg = "Använd ditt eget användarnamn och lösenord." });
         // end
 
         try

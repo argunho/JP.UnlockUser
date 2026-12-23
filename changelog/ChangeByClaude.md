@@ -1,5 +1,15 @@
 # UnlockUser
 
+## 2026-12-23 14:30 (Students update only with the logged in user's own credentials)
+
+The user's requirements: AD writes are made only as the current user; the password is never stored or shown anywhere; the username may be kept.
+
+- UnlockUser.Server/Controllers/DevelopController.cs:10,14 — modified/added: `ICredentialsService` injected as `_credentials`
+- UnlockUser.Server/Controllers/DevelopController.cs:149 — modified: `[Authorize(Roles = "DevelopTeam")]` restored (it had been commented out), so the logged in user is known
+- UnlockUser.Server/Controllers/DevelopController.cs:157-162 — added: the entered username must equal the `username` claim, otherwise a warning is returned and nothing is written
+- unlockuser.client/src/pages/auth/Settings.jsx:15-16 — added: import of `Claim`
+- unlockuser.client/src/pages/auth/Settings.jsx:33 — modified: the username field is prefilled with the logged in user's username; the password starts empty and is cleared after each request
+
 ## 2026-12-23 14:10 (Students update with AD credentials from the Settings page)
 
 The Settings page has a second block with username and password fields and a button that calls `api/develop/students/update`. These credentials are passed down to the AD write. The username and password that were hardcoded in the working copy of `UpdateStudentEmail` (never committed) were removed.
