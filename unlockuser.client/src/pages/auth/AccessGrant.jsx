@@ -176,8 +176,6 @@ function AccessGrant() {
 
                     {granted && <Message res={{ color: "success", msg: `Behörigheterna har lagts upp ${formatDate(request.grantedDate)}${request.grantedBy ? ` av ${request.grantedBy}` : ""}.` }} close={false} />}
 
-
-
                     {!granted && approvedGroups.length > 0 &&
                         <FormButtons
                             label="Lägg upp godkända behörigheter"

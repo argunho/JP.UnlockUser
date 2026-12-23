@@ -1,5 +1,36 @@
 # UnlockUser
 
+## 2026-12-23 17:10 (One shared rule for which groups a user can apply for)
+
+The "Personal for everyone, Studenter only for Utbildningsförvaltningen / Arbete och Lärande" rule was written twice; it now lives in one place.
+
+- UnlockUser.Server/Extensions/GroupsApplyToExtension.cs:1-19 — added: `GroupsApplyToExtension.GroupsApplyTo(division)`
+- UnlockUser.Server/Controllers/AuthenticationController.cs:431 — modified: GroupsApplyTo claim for Unauthorized uses the shared rule (the inline division check was removed)
+- UnlockUser.Server/Controllers/AccessController.cs:517,551 — modified: the manager endpoints use the shared rule
+- UnlockUser.Server/Controllers/AccessController.cs — deleted: private helper `GroupsFor`
+
+## 2026-12-23 16:55 (Manager request endpoints also for DevelopTeam)
+
+- UnlockUser.Server/Controllers/AccessController.cs:506,540 — modified: `[Authorize(Roles = "IsManager,DevelopTeam")]` on GET/POST `api/access/manager/{username}`
+- UnlockUser.Server/Controllers/AccessController.cs:693-694 — modified: DevelopTeam skips the "own employee" check; the employee's own manager from AD is used for the request
+
+## 2026-12-23 16:40 (Manager applies for permissions for an own employee from Overview)
+
+A manager who opened an own employee without permissions saw an empty RequestForm (it is the logged in user's own request and needs the `groupsApplyTo` claim). Now the manager gets a form like AccessDecision (groups, all my employees/offices, schools). The request is saved as approved by the manager, a Topdesk case is created for IT, IT grants it on AccessGrant as before. No password: the manager is logged in.
+
+- UnlockUser.Server/Controllers/AccessController.cs:395-399 — modified: PostDecision uses the new `ApprovedScope` helper instead of its own scope check (same rules and messages)
+- UnlockUser.Server/Controllers/AccessController.cs:502-625 — added: `GET api/access/manager/{username}` and `POST api/access/manager/{username}` (role IsManager; only the manager's own employee; one open case per employee)
+- UnlockUser.Server/Controllers/AccessController.cs:644-701 — added: helpers `ApprovedScope`, `GroupsFor` (Studenter only in the education divisions), `ManagerEmployee` (employee + logged in manager check)
+- unlockuser.client/src/components/forms/DecisionForm.jsx:1-146 — added: the manager's form
+- unlockuser.client/src/components/forms/SearchBlock.jsx:12,226 — modified: `DecisionForm` instead of `RequestForm` when `showRequest`
+
+## 2026-12-23 16:20 (Test console.log calls removed)
+
+The user's rule: remove test `console.log` calls before every commit (`console.error` stays).
+
+- unlockuser.client/src/pages/auth/Home.jsx:108 — deleted: `console.log(Claim("roles"))`
+- unlockuser.client/src/pages/auth/Overview.jsx:37 — deleted: `console.log(isManager)`
+
 ## 2026-12-23 15:00 (Managers were logged in like users without rights)
 
 The `IsManager` role was added after the `Roles` claim had already been written to the token, so the client (Overview.jsx `roles.includes("IsManager")`) did not see it and redirected managers to search. A manager without app AD groups was also marked `Unauthorized` before the check ran. The check now runs right after the roles are added from `RolesByGroup`.

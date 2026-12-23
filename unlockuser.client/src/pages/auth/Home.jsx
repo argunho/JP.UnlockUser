@@ -105,8 +105,6 @@ function Home() {
         }
     }
 
-    console.log(Claim("roles"))
-
     useEffect(() => {
         document.title = "UnlockUser | Sök";
     }, []);

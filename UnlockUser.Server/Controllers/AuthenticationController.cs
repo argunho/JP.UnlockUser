@@ -428,12 +428,7 @@ public class AuthenticationController(IADService provider, IConfiguration config
             } 
             else
             {
-                List<string> groupsApplyTo = ["Personal"];
-                string? division = authorizedUser.Division?.ToString();
-                if(string.Equals(division, "Utbildningsförvaltningen", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(division, "Arbete och Lärande", StringComparison.OrdinalIgnoreCase)){
-                    groupsApplyTo.Add("Studenter");
-                }
+                List<string> groupsApplyTo = GroupsApplyToExtension.GroupsApplyTo(authorizedUser.Division?.ToString()); // 2026-12-23 17:10 - shared rule, also used by the manager's form
                 claims.Add(new ( "GroupsApplyTo",  string.Join(",", groupsApplyTo )));
                 authModel = ConfigureAuthModel(claims, [.. roles], "None");
             }           

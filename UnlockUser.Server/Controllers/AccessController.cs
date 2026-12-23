@@ -392,26 +392,11 @@ public class AccessController(
                 List<string> approved = [.. request.Groups.Where(x => (model.ApprovedGroups ?? []).Contains(x, StringComparer.OrdinalIgnoreCase))];
                 List<string> rejected = [.. request.Groups.Where(x => !approved.Contains(x, StringComparer.OrdinalIgnoreCase))];
 
-                // start: 2026-12-07 - scope of the approved permissions
+                // start: 2026-12-23 16:40 - scope check moved to ApprovedScope, shared with the manager's request from Overview
                 var personal = approved.Contains("Personal", StringComparer.OrdinalIgnoreCase);
-                var students = approved.Contains("Studenter", StringComparer.OrdinalIgnoreCase);
-
-                // start: 2026-12-07 - offices are chosen from the AD offices list, as schools
-                List<string> offices = personal && (model.Offices ?? []).Count > 0
-                    ? [.. OfficeNames(ManagerDivision(request)).Where(x => model.Offices!.Contains(x, StringComparer.OrdinalIgnoreCase))] // 2026-12-07 - only the manager's division
-                    : [];
-                if (personal && !model.AllEmployees && offices.Count == 0)
-                    return Ok(Warning("Personal: välj \"Alla mina medarbetare\" eller välj minst en arbetsplats."));
-                // end
-
-                List<string> schools = [];
-                if (students)
-                {
-                    var catalog = await SchoolNames();
-                    schools = [.. catalog.Where(x => (model.Schools ?? []).Contains(x, StringComparer.OrdinalIgnoreCase))];
-                    if (schools.Count == 0)
-                        return Ok(Warning("Studenter: välj minst en skola."));
-                }
+                var (offices, schools, scopeWarning) = await ApprovedScope(approved, model, ManagerDivision(request));
+                if (scopeWarning != null)
+                    return Ok(scopeWarning);
                 // end
 
                 // Approval requires the manager's own password, the username comes from the request, not from the form
@@ -514,6 +499,135 @@ public class AccessController(
     }
     #endregion
 
+    // start: 2026-12-23 16:40
+    #region Manager request from Overview (the manager is logged in, so no password is needed)
+    // Data for the manager's form: the employee, the groups the employee can get and the scope lists
+    [HttpGet("manager/{username}")]
+    [Authorize(Roles = "IsManager,DevelopTeam")] // 2026-12-23 16:55 - DevelopTeam always has full access
+    public async Task<IActionResult> GetManagerRequest(string username)
+    {
+        try
+        {
+            var (employee, manager, warning) = ManagerEmployee(username);
+            using var _employee = employee;
+            using var _manager = manager;
+            if (warning != null)
+                return Ok(warning);
+
+            var groups = GroupsApplyToExtension.GroupsApplyTo(employee!.Division); // 2026-12-23 17:10 - shared rule
+            var openCase = await OpenCase(employee.SamAccountName);
+
+            return Ok(new
+            {
+                Username = employee.SamAccountName,
+                employee.DisplayName,
+                groups,
+                Offices = OfficeNames(manager!.Division),
+                Schools = groups.Contains("Studenter") ? await SchoolNames() : [],
+                CaseNumber = openCase?.CaseNumber,
+                Open = openCase != null
+            });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(await Error(ex, nameof(GetManagerRequest)));
+        }
+    }
+
+    // The manager applies for the employee: the request is saved as approved by the manager
+    // and a Topdesk case is created for the IT department, which then grants it on the grant page.
+    [HttpPost("manager/{username}")]
+    [Authorize(Roles = "IsManager,DevelopTeam")] // 2026-12-23 16:55 - DevelopTeam always has full access
+    public async Task<IActionResult> PostManagerRequest(string username, AccessDecisionFormModel model)
+    {
+        try
+        {
+            var (employee, manager, warning) = ManagerEmployee(username);
+            using var _employee = employee;
+            using var _manager = manager;
+            if (warning != null)
+                return Ok(warning);
+
+            var allowed = GroupsApplyToExtension.GroupsApplyTo(employee!.Division); // 2026-12-23 17:10 - shared rule
+            List<string> approved = [.. allowed.Where(x => (model.ApprovedGroups ?? []).Contains(x, StringComparer.OrdinalIgnoreCase))];
+            if (approved.Count == 0)
+                return Ok(Warning("Välj en eller flera behörigheter."));
+
+            var openCase = await OpenCase(employee.SamAccountName);
+            if (openCase != null)
+                return Ok(Warning($"{employee.DisplayName} har redan ett pågående ärende ({openCase.CaseNumber}) hos IT-avdelningen om behörighet."));
+
+            var (offices, schools, scopeWarning) = await ApprovedScope(approved, model, manager!.Division);
+            if (scopeWarning != null)
+                return Ok(scopeWarning);
+
+            AccessRequestModel request;
+            await _fileLock.WaitAsync();
+            try
+            {
+                var requests = await GetRequests();
+
+                request = new AccessRequestModel
+                {
+                    Id = Guid.NewGuid().ToString("N"),
+                    Groups = approved,
+                    Username = employee.SamAccountName,
+                    DisplayName = employee.DisplayName,
+                    Email = employee.EmailAddress,
+                    Office = employee.Office,
+                    Department = employee.Department,
+                    ManagerName = manager.DisplayName,
+                    ManagerEmail = manager.EmailAddress,
+                    ManagerUsername = manager.SamAccountName,
+                    ManagerDivision = manager.Division,
+                    ApprovedGroups = approved,
+                    ApprovedAllEmployees = approved.Contains("Personal", StringComparer.OrdinalIgnoreCase) && model.AllEmployees,
+                    ApprovedOffices = offices,
+                    ApprovedSchools = schools,
+                    Approved = true,
+                    DecisionDate = DateTime.Now
+                };
+                request.CaseNumber = await CreateCase(request);
+
+                requests[request.Id] = request;
+                await _localFile.EncryptToFile(requests, RequestsFile);
+            }
+            finally
+            {
+                _fileLock.Release();
+            }
+
+            var approvedText = string.Join(", ", request.ApprovedGroups);
+
+            // Mail to the employee
+            if (!string.IsNullOrEmpty(request.Email))
+            {
+                StringBuilder mailText = new();
+                mailText.Append($"<p>Hej {Encode(request.DisplayName)},</p>");
+                mailText.Append($"<p>Din chef <b>{Encode(request.ManagerName)}</b> har ansökt om behörighet i Unlock User åt dig för <b>{Encode(approvedText)}</b>.</p>");
+                mailText.Append(ScopeHtml(request));
+                mailText.Append("<p>Ett ärende har skapats hos IT-avdelningen" + (request.CaseNumber != null ? $" (ärendenummer <b>{Encode(request.CaseNumber)}</b>)" : "") + ". Du får tillgång när IT-avdelningen har lagt upp behörigheten.</p>");
+                await _mail.SendSystemMail([request.Email], "Behörighet i Unlock User", mailText.ToString());
+            }
+
+            _logger.LogInformation("Access request {id} for {user}: [{groups}] applied for by manager {manager}.", request.Id, request.Username, approvedText, request.ManagerUsername);
+
+            return Ok(new
+            {
+                color = "success",
+                msg = $"Ansökan om behörighet för {approvedText} har skickats till IT-avdelningen"
+                    + (request.CaseNumber != null ? $" (ärendenummer {request.CaseNumber})" : "")
+                    + $". {request.DisplayName} har fått ett mejl."
+            });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(await Error(ex, nameof(PostManagerRequest)));
+        }
+    }
+    #endregion
+    // end
+
 
     #region Helpers
     private async Task<Dictionary<string, AccessRequestModel>> GetRequests()
@@ -526,6 +640,57 @@ public class AccessController(
 
         return requests;
     }
+
+    // start: 2026-12-23 16:40
+    // Scope of the approved permissions: Personal needs "all my employees" and/or offices of the manager's division,
+    // Studenter needs at least one school. Returns a warning when the scope is missing.
+    private async Task<(List<string> offices, List<string> schools, object? warning)> ApprovedScope(List<string> approved, AccessDecisionFormModel model, string? managerDivision)
+    {
+        var personal = approved.Contains("Personal", StringComparer.OrdinalIgnoreCase);
+        var students = approved.Contains("Studenter", StringComparer.OrdinalIgnoreCase);
+
+        List<string> offices = personal && (model.Offices ?? []).Count > 0
+            ? [.. OfficeNames(managerDivision).Where(x => model.Offices!.Contains(x, StringComparer.OrdinalIgnoreCase))]
+            : [];
+        if (personal && !model.AllEmployees && offices.Count == 0)
+            return ([], [], Warning("Personal: välj \"Alla mina medarbetare\" eller välj minst en arbetsplats."));
+
+        List<string> schools = [];
+        if (students)
+        {
+            var catalog = await SchoolNames();
+            schools = [.. catalog.Where(x => (model.Schools ?? []).Contains(x, StringComparer.OrdinalIgnoreCase))];
+            if (schools.Count == 0)
+                return ([], [], Warning("Studenter: välj minst en skola."));
+        }
+
+        return (offices, schools, null);
+    }
+
+    // The employee and the logged in manager; a warning when the employee is not found or is not the manager's own employee
+    private (UserPrincipalExtension? employee, UserPrincipalExtension? manager, object? warning) ManagerEmployee(string username)
+    {
+        var employee = _provider.FindUser(username);
+        if (employee == null)
+            return (null, null, Warning("Användaren hittades inte i Active Directory."));
+
+        var manager = string.IsNullOrEmpty(employee.Manager) ? null : _provider.FindUser(employee.Manager);
+        var logged = _credentials.GetClaim("username");
+        var isOwnManager = manager != null && !string.IsNullOrEmpty(logged)
+            && (string.Equals(manager.SamAccountName, logged, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(manager.Name, logged, StringComparison.OrdinalIgnoreCase));
+
+        // DevelopTeam always has full access: any employee, the employee's own manager is used for the request // 2026-12-23 16:55
+        if (!isOwnManager && !(manager != null && User.IsInRole("DevelopTeam"))) // 2026-12-23 16:55
+        {
+            employee.Dispose();
+            manager?.Dispose();
+            return (null, null, Warning("Du kan bara ansöka om behörighet för dina egna medarbetare."));
+        }
+
+        return (employee, manager, null);
+    }
+    // end
 
     private static bool IsExpired(AccessRequestModel request) => request.Date.Add(RequestLifetime) < DateTime.Now;
     private static bool IsWaiting(AccessRequestModel request) => request.Approved == null && request.FailedAttempts < MaxFailedAttempts; // 2026-12-07 - a locked request does not block a new one

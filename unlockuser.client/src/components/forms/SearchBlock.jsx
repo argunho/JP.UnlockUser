@@ -9,7 +9,7 @@ import { SearchSharp, SearchOffSharp, VerifiedUser } from '@mui/icons-material';
 // Components
 import Message from '../../components/blocks/Message';
 import ListView from './../../components/lists/ListView';
-import RequestForm from '../../components/forms/RequestForm';
+import DecisionForm from '../../components/forms/DecisionForm'; // 2026-12-23 16:40 - was RequestForm (the logged in user's own request)
 
 // Storage
 import { FetchContext } from '../../storage/FetchContext'; // 2026-12-18 11:10
@@ -98,7 +98,7 @@ function SearchBlock({
 
     async function onSubmit() {
 
-onReset();
+        onReset();
 
         // const value = ref.current.value;
         if (!value || value.length == 0)
@@ -137,7 +137,7 @@ onReset();
 
     return (
         <>
-            <Paper
+            {(!isManager || matched?.length > 0) && <Paper
                 elevation={3}
                 className="d-column jc-center ai-start w-100"
                 sx={{ p: 3 }}>
@@ -220,10 +220,13 @@ onReset();
                 {/* Response from server */}
                 {(!loginCheck && !showRequest && response && matched?.length == 0)
                     && <Message res={response} cancel={onReset} styles={{ marginBottom: "0" }} />} {/* 2026-12-18 11:10 */}
-            </Paper>
+            </Paper>}
 
-            {showRequest && <Paper /* 2026-12-18 11:10 */ variant="outlined" className="d-column jc-center ai-start" sx={{ mt: 1, pt: 2, pb: 2 }}>
-                <RequestForm />
+            {showRequest && <Paper
+                variant="outlined"
+                className="d-column jc-center ai-start"
+                sx={{ mt: matched?.length > 0 ? 1 : 0, pt: 2, pb: 2 }}>
+                <DecisionForm username={user?.username} /> {/* 2026-12-23 16:40 - the manager applies for the opened employee */}
             </Paper>}
         </>
     )
