@@ -11,6 +11,9 @@ import {
 import DropdownMenu from '../../components/lists/DropdownMenu';
 import AutocompleteList from './../../components/lists/AutocompleteList';
 
+// Functions
+import { Claim } from '../../functions/DecodedToken'; // 2026-12-23 19:55
+
 const radioChoices = [
     { label: "Användare", value: "user" },
     { label: "Klass elever", value: "students" }
@@ -35,6 +38,13 @@ function SearchForm({
 
     const { isClass, isMatch, isSelected, isChanged, isCleaned, byOffice, group } = state;
     const refSubmit = useRef(null);
+    // end
+
+    // start: 2026-12-23 19:55
+    // A manager without permission groups and without access searches only among the own employees,
+    // so the "Avdelning/Skola" search is not shown
+    const onlyOwnEmployees = Claim("roles")?.includes("IsManager") && !(permissions?.filter(x => x?.trim()).length > 0) // "".split(",") gives [""]
+        && !Claim("openAccess") && !Claim("limitedAccess");
     // end
 
     return (
@@ -70,7 +80,7 @@ function SearchForm({
                         minLength: 2,
                         endAdornment: <InputAdornment position="end">
                             {/* Checkbox and search by office */}
-                            {gn === "overview" && <FormControlLabel
+                            {(gn === "overview" && !onlyOwnEmployees) && <FormControlLabel /* 2026-12-23 19:55 - !onlyOwnEmployees */
                                 control={<Checkbox
                                     name="match"
                                     disabled={pending}

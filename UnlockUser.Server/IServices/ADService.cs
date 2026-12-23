@@ -490,7 +490,9 @@ public class ADService(
     public string ManageSecurityGroupMembership(
         string username,
         string groupName,
-        string action = "add")
+        string action = "add",
+        string? authUsername = null, // 2026-12-23 20:10 - the logged in user's own credentials (Settings "Lägg till i grupp")
+        string? authPassword = null) // 2026-12-23 20:10
     {
 
         if (string.IsNullOrWhiteSpace(username))
@@ -503,8 +505,13 @@ public class ADService(
         if (!addToGroup && !removeFromGroup)
             throw new ArgumentException("Invalid action.Allowed values are 'add' and 'remove'.");
 
-        var authUsername = _config["ADParams:AuthUsername"];
-        var authPassword = _config["ADParams:AuthPassword"];
+        // start: 2026-12-23 20:10 - the service account only when no credentials are passed
+        if (string.IsNullOrEmpty(authUsername) || string.IsNullOrEmpty(authPassword))
+        {
+            authUsername = _config["ADParams:AuthUsername"];
+            authPassword = _config["ADParams:AuthPassword"];
+        }
+        // end
         using var context = GetSecureContext(authUsername, authPassword);
         using var user = UserPrincipal.FindByIdentity(
                             context,
@@ -546,6 +553,32 @@ public class ADService(
         user.Email = email;
         user.Mail = email;
         user.Save();
+    }
+    // end
+
+    // start: 2026-12-23 20:30
+    // Settings "Ändra attribut": writes one attribute of the user with the given credentials, an empty value clears it
+    public string UpdateUserAttribute(string username, string attribute, string? value, string authUsername, string authPassword)
+    {
+        if (string.IsNullOrWhiteSpace(username))
+            throw new ArgumentException("Username cannot be empty.", nameof(username));
+        if (string.IsNullOrWhiteSpace(attribute))
+            throw new ArgumentException("Attribute cannot be empty.", nameof(attribute));
+
+        using var context = GetSecureContext(authUsername, authPassword);
+        using var user = UserPrincipal.FindByIdentity(context, IdentityType.SamAccountName, username)
+            ?? throw new InvalidOperationException($"User '{username}' was not found.");
+
+        using var entry = (DirectoryEntry)user.GetUnderlyingObject();
+        if (string.IsNullOrWhiteSpace(value))
+            entry.Properties[attribute].Clear();
+        else
+            entry.Properties[attribute].Value = value.Trim();
+        entry.CommitChanges();
+
+        return string.IsNullOrWhiteSpace(value)
+            ? $"'{attribute}' was cleared for '{username}'."
+            : $"'{attribute}' was updated for '{username}'.";
     }
     // end
 

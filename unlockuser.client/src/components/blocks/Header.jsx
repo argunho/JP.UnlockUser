@@ -39,6 +39,8 @@ const Header = memo(function Header({ disabled, forbidden, supportMode }) {
             uuGroup: roles.includes("UUGroup"),
             devTeam: roles.includes("DevelopTeam")
         } : null;
+    // A manager without permission groups and without access gets the log out button instead of the menu, as an unauthorized user // 2026-12-23 19:45
+    const onlyLogout = forbidden || (roles?.includes("IsManager") && groups.length === 0 && !access); // 2026-12-23 19:45
 
     // start: 2026-09-08
     const { fetchData } = use(FetchContext);
@@ -190,7 +192,7 @@ const Header = memo(function Header({ disabled, forbidden, supportMode }) {
                         </IconButton>}
 
                         {/* Navigation button */}
-                        {!forbidden && <Button
+                        {!onlyLogout && <Button /* 2026-12-23 19:45 - onlyLogout */
                             variant='outlined'
                             size="large"
                             className={`nav-btn ${openMenu && 'nav-btn-active'}`}
@@ -200,7 +202,7 @@ const Header = memo(function Header({ disabled, forbidden, supportMode }) {
                         </Button>}
 
                         {/* Log out button */}
-                        {forbidden && <Button
+                        {onlyLogout && <Button /* 2026-12-23 19:45 - onlyLogout */
                             variant='outlined'
                             size="large"
                             className="nav-btn"

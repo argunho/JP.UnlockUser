@@ -223,9 +223,9 @@ function SearchBlock({
             </Paper>}
 
             {showRequest && <Paper
-                variant="outlined"
-                className="d-column jc-center ai-start"
-                sx={{ mt: matched?.length > 0 ? 1 : 0, pt: 2, pb: 2 }}>
+                elevation={3} // 2026-12-23 19:15 - the same look as the search block above (was variant="outlined")
+                className="d-column jc-center ai-start w-100" // 2026-12-23 19:15 - w-100
+                sx={{ mt: matched?.length > 0 ? 1 : 0, p: 3, minHeight: "300px" }}> {/* 2026-12-23 19:15 - p: 3 as the search block, 2026-12-23 19:20 - minHeight */}
                 <DecisionForm username={user?.username} /> {/* 2026-12-23 16:40 - the manager applies for the opened employee */}
             </Paper>}
         </>

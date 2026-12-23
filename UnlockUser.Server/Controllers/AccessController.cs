@@ -115,6 +115,70 @@ public class AccessController(
             return BadRequest(await Error(ex, nameof(GetGrant)));
         }
     }
+
+    // start: 2026-12-07 - decision as JSON for the React page /access/decision/:id (no login, the unguessable id in the link is the key) // 2026-12-23 18:40 - moved to the GET region
+    // Request details for the decision page. GET changes nothing, because mail scanners may open links in emails.
+    [AllowAnonymous]
+    [HttpGet("decision/{id}")]
+    public async Task<IActionResult> GetDecision(string id)
+    {
+        try
+        {
+            var request = (await GetRequests()).GetValueOrDefault(id);
+            if (request == null || IsExpired(request))
+                return Ok(Warning("Ansökan finns inte eller länken har gått ut."));
+
+            // start: 2026-12-07 - schools to choose from when Studenter is requested
+            var schools = request.Groups.Contains("Studenter", StringComparer.OrdinalIgnoreCase) && request.Approved == null
+                ? await SchoolNames() : null;
+            // start: 2026-12-07 - offices to choose from when Personal is requested
+            var offices = request.Groups.Contains("Personal", StringComparer.OrdinalIgnoreCase) && request.Approved == null
+                ? OfficeNames(ManagerDivision(request)) : null; // 2026-12-07 - only the manager's division
+            return Ok(DecisionView(request, schools, offices));
+            // end
+            // end
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(await Error(ex, nameof(GetDecision)));
+        }
+    }
+    // end
+
+    // start: 2026-12-23 16:40 // 2026-12-23 18:40 - moved to the GET region
+    // Data for the manager's form: the employee, the groups the employee can get and the scope lists
+    [HttpGet("manager/{username}")]
+    [Authorize(Roles = "IsManager,DevelopTeam")] // 2026-12-23 16:55 - DevelopTeam always has full access
+    public async Task<IActionResult> GetManagerRequest(string username)
+    {
+        try
+        {
+            var (employee, manager, warning) = ManagerEmployee(username);
+            using var _employee = employee;
+            using var _manager = manager;
+            if (warning != null)
+                return Ok(warning);
+
+            var groups = GroupsApplyToExtension.GroupsApplyTo(employee!.Division); // 2026-12-23 17:10 - shared rule
+            var openCase = await OpenCase(employee.SamAccountName);
+
+            return Ok(new
+            {
+                Username = employee.SamAccountName,
+                employee.DisplayName,
+                groups,
+                Offices = OfficeNames(manager!.Division),
+                Schools = groups.Contains("Studenter") ? await SchoolNames() : [],
+                CaseNumber = openCase?.CaseNumber,
+                Open = openCase != null
+            });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(await Error(ex, nameof(GetManagerRequest)));
+        }
+    }
+    // end
     #endregion
 
     #region POST
@@ -335,38 +399,8 @@ public class AccessController(
             return BadRequest(await Error(ex, nameof(PostGrant)));
         }
     }
-    #endregion
 
-    // start: 2026-12-07 - decision as JSON for the React page /access/decision/:id,
-    // the manager can approve/reject each group and must enter the password to approve
-    #region Manager decision (no login, the unguessable id in the link is the key)
-    // Request details for the decision page. GET changes nothing, because mail scanners may open links in emails.
-    [AllowAnonymous]
-    [HttpGet("decision/{id}")]
-    public async Task<IActionResult> GetDecision(string id)
-    {
-        try
-        {
-            var request = (await GetRequests()).GetValueOrDefault(id);
-            if (request == null || IsExpired(request))
-                return Ok(Warning("Ansökan finns inte eller länken har gått ut."));
-
-            // start: 2026-12-07 - schools to choose from when Studenter is requested
-            var schools = request.Groups.Contains("Studenter", StringComparer.OrdinalIgnoreCase) && request.Approved == null
-                ? await SchoolNames() : null;
-            // start: 2026-12-07 - offices to choose from when Personal is requested
-            var offices = request.Groups.Contains("Personal", StringComparer.OrdinalIgnoreCase) && request.Approved == null
-                ? OfficeNames(ManagerDivision(request)) : null; // 2026-12-07 - only the manager's division
-            return Ok(DecisionView(request, schools, offices));
-            // end
-            // end
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(await Error(ex, nameof(GetDecision)));
-        }
-    }
-
+    // start: 2026-12-07 - the manager approves/rejects each group and must enter the password to approve // 2026-12-23 18:40 - moved to the POST region
     [AllowAnonymous]
     [HttpPost("decision/{id}")]
     public async Task<IActionResult> PostDecision(string id, AccessDecisionFormModel model)
@@ -497,43 +531,9 @@ public class AccessController(
             return BadRequest(await Error(ex, nameof(PostDecision)));
         }
     }
-    #endregion
+    // end
 
-    // start: 2026-12-23 16:40
-    #region Manager request from Overview (the manager is logged in, so no password is needed)
-    // Data for the manager's form: the employee, the groups the employee can get and the scope lists
-    [HttpGet("manager/{username}")]
-    [Authorize(Roles = "IsManager,DevelopTeam")] // 2026-12-23 16:55 - DevelopTeam always has full access
-    public async Task<IActionResult> GetManagerRequest(string username)
-    {
-        try
-        {
-            var (employee, manager, warning) = ManagerEmployee(username);
-            using var _employee = employee;
-            using var _manager = manager;
-            if (warning != null)
-                return Ok(warning);
-
-            var groups = GroupsApplyToExtension.GroupsApplyTo(employee!.Division); // 2026-12-23 17:10 - shared rule
-            var openCase = await OpenCase(employee.SamAccountName);
-
-            return Ok(new
-            {
-                Username = employee.SamAccountName,
-                employee.DisplayName,
-                groups,
-                Offices = OfficeNames(manager!.Division),
-                Schools = groups.Contains("Studenter") ? await SchoolNames() : [],
-                CaseNumber = openCase?.CaseNumber,
-                Open = openCase != null
-            });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(await Error(ex, nameof(GetManagerRequest)));
-        }
-    }
-
+    // start: 2026-12-23 16:40 // 2026-12-23 18:40 - moved to the POST region
     // The manager applies for the employee: the request is saved as approved by the manager
     // and a Topdesk case is created for the IT department, which then grants it on the grant page.
     [HttpPost("manager/{username}")]
@@ -625,8 +625,9 @@ public class AccessController(
             return BadRequest(await Error(ex, nameof(PostManagerRequest)));
         }
     }
-    #endregion
     // end
+    #endregion
+
 
 
     #region Helpers
@@ -674,11 +675,21 @@ public class AccessController(
         if (employee == null)
             return (null, null, Warning("Användaren hittades inte i Active Directory."));
 
-        var manager = string.IsNullOrEmpty(employee.Manager) ? null : _provider.FindUser(employee.Manager);
-        var logged = _credentials.GetClaim("username");
+        // start: 2026-12-23 19:00
+        // employee.Manager is a distinguished name, not a username: the employee is turned into a User model
+        // and GetUserManagers resolves the manager's username from the DN (the first one is the closest manager)
+        var managerUsername = _provider.GetUserManagers(new User
+        {
+            Username = employee.SamAccountName,
+            Manager = employee.Manager,
+            Title = employee.Title
+        }).FirstOrDefault()?.Username;
+
+        var manager = string.IsNullOrEmpty(managerUsername) ? null : _provider.FindUser(managerUsername);
+        var logged = managerUsername ?? _credentials.GetClaim("username");
         var isOwnManager = manager != null && !string.IsNullOrEmpty(logged)
-            && (string.Equals(manager.SamAccountName, logged, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(manager.Name, logged, StringComparison.OrdinalIgnoreCase));
+            && string.Equals(managerUsername, logged, StringComparison.OrdinalIgnoreCase);
+        // end
 
         // DevelopTeam always has full access: any employee, the employee's own manager is used for the request // 2026-12-23 16:55
         if (!isOwnManager && !(manager != null && User.IsInRole("DevelopTeam"))) // 2026-12-23 16:55

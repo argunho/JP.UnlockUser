@@ -1,5 +1,86 @@
 # UnlockUser
 
+## 2026-12-23 20:45 (Develop: add/remove a group member, change an AD attribute, [Authorize] on the controller)
+
+Settings (DevelopTeam only) can now add or remove a user in one of the app's AD groups (a "Ta bort" checkbox switches the action) and change one AD attribute (e.g. mail) of an employee. Both write to AD with the logged in user's own credentials: the entered username must match the logged in user, and the password is never stored or logged. Identity, password, account state and group-link attributes are blocked. `[Authorize(Roles = "DevelopTeam")]` moved from each endpoint to the DevelopController class, and the open GET methods got `[AllowAnonymous]`, so they work as before.
+
+- UnlockUser.Server/IServices/ADService.cs:490-545 — modified: ManageSecurityGroupMembership takes optional authUsername/authPassword (the ADParams service account only when none are passed)
+- UnlockUser.Server/IServices/ADService.cs:558-583 — added: UpdateUserAttribute (sets the attribute or clears it on an empty value)
+- UnlockUser.Server/Interface/IADService.cs:27-29 — modified: new parameters and UpdateUserAttribute
+- UnlockUser.Server/FormModels/GroupMemberFormModel.cs:1-41 — added: GroupMemberFormModel (with Remove) and UserAttributeFormModel
+- UnlockUser.Server/Controllers/DevelopController.cs:9 — modified: [Authorize(Roles = "DevelopTeam")] on the class
+- UnlockUser.Server/Controllers/DevelopController.cs:23-108 — modified: [AllowAnonymous] on students, users, user/by, cache/load; group/options uses the OptionGroups helper; per-method [Authorize] removed (also students/compare, students/update)
+- UnlockUser.Server/Controllers/DevelopController.cs:211-273 — added: POST group/membership (add or remove) and POST user/attribute
+- UnlockUser.Server/Controllers/DevelopController.cs:276-297 — added: Helpers region with ProtectedAttributes and OptionGroups
+- unlockuser.client/src/pages/auth/Settings.jsx:5-6 — modified: Remove, Save, FormControlLabel, Checkbox imports
+- unlockuser.client/src/pages/auth/Settings.jsx:51-78 — modified/added: group request goes to develop/group/membership with remove; attribute state, onUpdateAttribute, UserOption
+- unlockuser.client/src/pages/auth/Settings.jsx:140-220 — modified/added: "Ta bort" checkbox and switching title/button; new "Ändra attribut" block
+
+## 2026-12-23 19:55 (Manager without permission groups: log out button, no "Avdelning/Skola", no console.log in Settings)
+
+A manager without permission groups and without open/limited access only works with the own employees: the header shows "Logga ut" instead of the menu button (as for an unauthorized user), and the search hides the "Avdelning/Skola" checkbox.
+
+- unlockuser.client/src/components/blocks/Header.jsx:42-43 — added: `onlyLogout` (forbidden, or IsManager without groups and access)
+- unlockuser.client/src/components/blocks/Header.jsx:195,205 — modified: menu button / log out button use `onlyLogout` instead of `forbidden`
+- unlockuser.client/src/components/blocks/SearchForm.jsx:13-15 — added: import of `Claim`
+- unlockuser.client/src/components/blocks/SearchForm.jsx:43-48 — added: `onlyOwnEmployees` (empty entries of `"".split(",")` are ignored)
+- unlockuser.client/src/components/blocks/SearchForm.jsx:83 — modified: "Avdelning/Skola" checkbox hidden when `onlyOwnEmployees`
+- unlockuser.client/src/pages/auth/Settings.jsx:34-38 — modified: `console.log(res)` in `onCompare` removed (the user asked)
+
+## 2026-12-23 19:30 (The user's test values removed after testing)
+
+The user tested `POST api/access/manager/{username}` with hardcoded values and asked to remove them.
+
+- UnlockUser.Server/Controllers/AccessController.cs:556 — modified: `OpenCase(employee.SamAccountName)` again (test username removed)
+- UnlockUser.Server/Controllers/AccessController.cs:580 — modified: `ManagerEmail = manager.EmailAddress` again (test e-mail removed)
+- UnlockUser.Server/Controllers/AccessController.cs:602 — deleted: test line that overwrote `request.Email`
+- unlockuser.client/src/components/forms/DecisionForm.jsx:51 — deleted: test line `username = "…"` in `onSubmit`
+
+## 2026-12-23 19:15 (Manager form looks like the search block)
+
+- unlockuser.client/src/components/forms/SearchBlock.jsx:226-228 — modified: the Paper around DecisionForm uses `elevation={3}`, `w-100` and `p: 3` as the search block (was `variant="outlined"`, `pt: 2, pb: 2`); 19:20 — `minHeight: "200px"` added
+
+## 2026-12-23 19:00 (Manager form: the manager is resolved from the employee's DN via a User model)
+
+The user pointed out that `employee.Manager` is a distinguished name, not a username: the employee is now turned into a `User` model and `GetUserManagers` gives the closest manager's username, which is compared with the logged in user's `username` claim.
+
+- UnlockUser.Server/Controllers/AccessController.cs:679-693 — modified: `ManagerEmployee` uses `GetUserManagers(new User { … })` instead of `FindUser(employee.Manager)` and compares the manager's username with the claim
+
+## 2026-12-23 18:40 (GET methods in the GET region, POST methods in the POST region)
+
+The user's rule: every GET endpoint in `#region GET`, every POST endpoint in `#region POST`, so a GET and a POST with the same route are not mixed up. Methods were only moved, their code is unchanged.
+
+- UnlockUser.Server/Controllers/AccessController.cs:119-180 — modified (moved): `GetDecision` and `GetManagerRequest` into `#region GET`
+- UnlockUser.Server/Controllers/AccessController.cs:402-627 — modified (moved): `PostDecision` and `PostManagerRequest` into `#region POST`
+- UnlockUser.Server/Controllers/AccessController.cs — deleted: the mixed regions "Manager decision" and "Manager request from Overview"
+- UnlockUser.Server/Controllers/DevelopController.cs:116-152 — modified (moved): `GetGroupOptions` to the end of the GET region
+- UnlockUser.Server/Controllers/DevelopController.cs:154-156 — added: `#endregion` / `#region POST`; `CompareStudents` and `UpdateStudents` are now in the POST region
+
+## 2026-12-23 18:20 (Settings "Lägg till i grupp": dropdown lists for group and user)
+
+The user wanted dropdown lists instead of text fields. Groups: the app's AD groups from appsettings (`PermissionsGroups` + `RolesByGroup` keys) without the Studenter and Politiker groups. Users: employees from the "personal" cache without politicians (no students).
+
+- UnlockUser.Server/Controllers/DevelopController.cs:10,15 — modified/added: `IConfiguration config` injected as `_config`
+- UnlockUser.Server/Controllers/DevelopController.cs:179-217 — added: `GET api/develop/group/options` (DevelopTeam) → `{ groups, users }`
+- unlockuser.client/src/pages/auth/Settings.jsx:2,6,16 — modified/added: imports `useEffect`, `Autocomplete`, `ApiRequest`
+- unlockuser.client/src/pages/auth/Settings.jsx:64-75 — added: `options` state, loaded on mount
+- unlockuser.client/src/pages/auth/Settings.jsx:130-149 — modified: "Gruppnamn" and "Användare att lägga till" are Autocomplete lists (same 190px width); the username of the chosen user is sent as `member`
+
+## 2026-12-23 18:00 (Settings: all blocks look alike)
+
+The user wants order: the same field size, button size and margins in every block, the fields lined up as in a table (right aligned, so Användarnamn/Lösenord stand under each other).
+
+- unlockuser.client/src/pages/auth/Settings.jsx:20-25 — added: shared `fieldSx` (190px), `buttonSx` (130px × 40px), `paperSx`, `rowStyle`
+- unlockuser.client/src/pages/auth/Settings.jsx — modified: all 3 Papers, 2 field rows, 6 TextFields and 3 Buttons use the shared styles
+
+## 2026-12-23 17:50 (Settings: new block "Lägg till i grupp")
+
+The 17:40 checkbox in the students block was not what the user wanted and was reverted (Settings.jsx restored to the committed version, the checkbox was never committed). Instead a separate block below "Uppdatera studenter": group name + username + button. The user will write the server part.
+
+- unlockuser.client/src/pages/auth/Settings.jsx:5 — modified: import `Add` (plus icon, the user did not want a person icon)
+- unlockuser.client/src/pages/auth/Settings.jsx:42-52 — added: `membership` state and `onAddToGroup` → `POST api/develop/group/add` with `{ groupName, member, username, password }` (endpoint not made yet); username prefilled from the token, the password is cleared after the request
+- unlockuser.client/src/pages/auth/Settings.jsx:98-124 — added: the "Lägg till i grupp" block (Gruppnamn, Användare att lägga till, Användarnamn, Lösenord, button)
+
 ## 2026-12-23 17:10 (One shared rule for which groups a user can apply for)
 
 The "Personal for everyone, Studenter only for Utbildningsförvaltningen / Arbete och Lärande" rule was written twice; it now lives in one place.

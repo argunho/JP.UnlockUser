@@ -2,17 +2,19 @@
 import { useState, use, useEffect } from 'react';
 
 // Installed
-import { Checkbox, FormControlLabel, FormGroup, FormLabel, TextField, Autocomplete, CircularProgress } from '@mui/material';
+import { Checkbox, FormControlLabel, FormGroup, FormLabel, TextField, Autocomplete } from '@mui/material';
 
 // Components
 import Message from '../blocks/Message';
 import FormButtons from './FormButtons';
+import LinearLoading from './../blocks/LinearLoading';
 
 // Services
 import { ApiRequest } from '../../services/ApiRequest';
 
 // Storage
 import { FetchContext } from '../../storage/FetchContext';
+
 
 // Form for a logged in manager (Overview of an own employee without permissions):
 // the manager chooses the permissions as on the AccessDecision page. The request is saved as approved
@@ -61,14 +63,14 @@ function DecisionForm({ username }) {
     }
 
     if (!data)
-        return <CircularProgress size={24} />;
+        return <LinearLoading size={24} loading="progress" styles={{ marginTop: "auto", position: "none" }} />;
 
     // Not the manager's employee, or the data could not be loaded
-    if (data.msg)
+    if (data?.msg)
         return <Message res={data} close={false} />;
 
     // An approved request is already waiting for the IT department
-    if (data.open)
+    if (data?.open)
         return <Message res={{ color: "info", msg: `${data.displayName} har redan ett pågående ärende hos IT-avdelningen${data.caseNumber ? ` (ärendenummer <b>${data.caseNumber}</b>)` : ""}.` }} close={false} />;
 
     return (
