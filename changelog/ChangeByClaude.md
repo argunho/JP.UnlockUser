@@ -1,5 +1,12 @@
 # UnlockUser
 
+## 2026-12-23 13:15 (EduCloud keys in appsettings.Example.json)
+
+The user's rule: appsettings.json is never committed, only appsettings.Example.json. The EduCloud keys were added there with empty values.
+
+- UnlockUser.Server/appsettings.Example.json:57 — modified: `,` after the `Access` section
+- UnlockUser.Server/appsettings.Example.json:59-67 — added: `EduCloud` section (AuthUrl, SessionId, ClientId, ClientSecret, BaseUrl) with empty values
+
 ## 2026-12-23 13:00 (EduCloud GetToken: POST with client credentials)
 
 The token request must be a POST with a form body, as in the user's Postman request, not a GET.
