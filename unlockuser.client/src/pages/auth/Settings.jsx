@@ -2,7 +2,7 @@
 import { use, useState, useEffect } from 'react'; // 2026-12-23 14:00 - useState, 2026-12-23 18:20 - useEffect
 
 // Installed
-import { TextField, Autocomplete, FormControlLabel, FormControl, InputLabel, Checkbox, Tabs, Tab } from '@mui/material'; // 2026-12-28 11:30 - the form style of the other forms (FormControl, InputLabel), no Paper/Button/icons
+import { TextField, Autocomplete, FormControlLabel, FormControl, InputLabel, Checkbox, Tabs, Tab, Paper, Typography } from '@mui/material'; // 2026-12-28 14:45 - Paper, Typography (the compare result) // 2026-12-28 11:30 - the form style of the other forms (FormControl, InputLabel), no Paper/Button/icons
 
 // Components
 import TabPanel from '../../components/blocks/TabPanel';
@@ -26,10 +26,19 @@ function Settings() {
     const { fetchData, pending, response, handleResponse } = use(FetchContext);
     const [tab, setTab] = useState(0); // 2026-12-28 11:10 - the shown form
 
-    // Nothing is shown on the page // 2026-12-23 19:50 - the console.log of the response was removed
+    // The counts are shown on the page (2026-12-28 14:45) // 2026-12-23 19:50 - the console.log of the response was removed
+    // start: 2026-12-28 14:45 - the result is shown on the page: the number of students in AD and in Google
+    const [compareResult, setCompareResult] = useState(null);
+
     async function onCompare() {
-        await fetchData({ api: "develop/students/compare", method: "post", action: "return" }); // 2026-12-23 19:50
+        setCompareResult(null);
+        const res = await fetchData({ api: "develop/students/compare", method: "post", action: "return" }); // 2026-12-23 19:50
+        if (res?.msg)
+            setCompareResult({ error: res });
+        else if (res)
+            setCompareResult({ adCount: res.adCount ?? 0, googleCount: res.googleCount ?? 0 });
     }
+    // end
 
     // start: 2026-12-23 14:00
     // Update students in AD (extensionAttribute9 from EduCloud), api/develop/students/update
@@ -146,6 +155,20 @@ function Settings() {
             {tab === 0 && <form className="form-manual fade-in" onSubmit={(e) => onFormSubmit(e, onCompare)}>
                 <InputLabel sx={{ mb: 3 }}>Alla studenter i AD mot sparade studenter från Google</InputLabel>
                 <FormButtons label="Jämför" loading={pending} disabled={pending} />
+
+                {/* start: 2026-12-28 14:45 - the compare result */}
+                {compareResult?.error && <Message res={compareResult.error} close={false} />}
+                {compareResult && !compareResult.error && <div className="d-row jc-start w-100" style={{ gap: "16px", marginTop: "20px" }}>
+                    {[
+                        { label: "Studenter från Google", value: compareResult.googleCount },
+                        { label: "Studenter från AD", value: compareResult.adCount },
+                        { label: "Skillnad", value: Math.abs(compareResult.adCount - compareResult.googleCount) }
+                    ].map(item => <Paper key={item.label} variant="outlined" sx={{ p: 2, minWidth: "170px", textAlign: "center" }}>
+                        <Typography variant="h4" color="primary">{item.value}</Typography>
+                        <Typography variant="body2" color="text.secondary">{item.label}</Typography>
+                    </Paper>)}
+                </div>}
+                {/* end */}
             </form>}
 
             {/* Update students in AD from EduCloud */}

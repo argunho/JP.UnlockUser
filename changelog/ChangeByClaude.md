@@ -1,5 +1,13 @@
 # UnlockUser
 
+## 2026-12-28 14:45 (Settings, Jämför studenter: the result on the page)
+
+"Jämför" shows the result under the button instead of only in the console: the number of students from Google, from AD and the difference. An error from the server is shown as a message.
+
+- unlockuser.client/src/pages/auth/Settings.jsx:5 — modified: Paper, Typography imports
+- unlockuser.client/src/pages/auth/Settings.jsx:30-41 — modified: compareResult state, onCompare keeps the counts
+- unlockuser.client/src/pages/auth/Settings.jsx:159-171 — added: the result boxes
+
 ## 2026-12-28 14:30 (Skicka mail, Urval: templates; Urval addresses as receivers)
 
 - Urval sends the entered addresses as `emails` (the receivers), the other groups send them as `copyTo` (the copy to the group), also on the server (SendEmailFormModel.Emails).
