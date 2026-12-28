@@ -13,4 +13,6 @@ public class SendEmailFormModel
     public string? Group { get; set; }
 
     public List<string> CopyTo { get; set; } = [];
+
+    public List<string> Emails { get; set; } = []; // 2026-12-28 14:15 - Urval: the chosen receivers (CopyTo stays the copy for a group)
 }

@@ -1,5 +1,51 @@
 # UnlockUser
 
+## 2026-12-28 14:30 (Skicka mail, Urval: templates; Urval addresses as receivers)
+
+- Urval sends the entered addresses as `emails` (the receivers), the other groups send them as `copyTo` (the copy to the group), also on the server (SendEmailFormModel.Emails).
+- Urval shows two ready texts, "Mall: chef" (how a manager applies for own permissions and for an employee) and "Mall: anställd" (how an employee applies). A click puts the title and the text into the form and the editor, where they can be changed before sending. The texts have the look of the system mails (blue headings and an "Öppna Unlock User" button).
+
+- UnlockUser.Server/FormModels/SendEmailFormModel.cs:17 — added: Emails
+- UnlockUser.Server/Controllers/SendEmailController.cs:93-99 — added: the Emails addresses are receivers
+- unlockuser.client/src/models/EmailTemplates.jsx:1-60 — added: the two templates
+- unlockuser.client/src/pages/auth/FormEmail.jsx:5, 27, 38 — modified/added: Description icon, EmailTemplates import, template state
+- unlockuser.client/src/pages/auth/FormEmail.jsx:101-114 — modified: addresses as emails for Urval, copyTo for the groups
+- unlockuser.client/src/pages/auth/FormEmail.jsx:127 — modified: the template is cleared after sending
+- unlockuser.client/src/pages/auth/FormEmail.jsx:196-205 — added: template buttons
+- unlockuser.client/src/pages/auth/FormEmail.jsx:208-211, 221 — modified: the title and the editor take the template
+
+## 2026-12-28 14:00 (Skicka mail, Urval: chefer had no e-mail)
+
+The managers catalog is saved without e-mail addresses, they are taken from the cached employees; when the employees cache was empty, the "Chefer" search had no names. The receivers endpoint fills the employees cache first.
+
+- UnlockUser.Server/Controllers/SendEmailController.cs:10, 17 — modified: DashboardService injected
+- UnlockUser.Server/Controllers/SendEmailController.cs:28 — added: GetCachedGroupsUsers before reading the cache
+
+## 2026-12-28 13:45 (Skicka mail, Urval: pick receivers by name)
+
+With "Urval" the e-mail form shows radio buttons Chefer / Moderatorer / Anställda and a "Sök på namn" field: the chosen person's e-mail is added to the "E-post" field (comma separated, once). New endpoint GET api/sendEmail/receivers/{source} returns names and e-mails (managers from catalogs/managers, the e-mail from the cached employees when it is missing; moderators from catalogs/moderators; employees from the cache without politicians).
+
+Bug fixed on the way: the form read `copyTo` from the form data, but the field is called `emails`, so the entered addresses were never sent ("Ingen"/"Kopia" did not work).
+
+- UnlockUser.Server/Controllers/SendEmailController.cs:3, 10, 16 — modified: IMemoryCache
+- UnlockUser.Server/Controllers/SendEmailController.cs:18-60 — added: GET receivers/{source}
+- unlockuser.client/src/pages/auth/FormEmail.jsx:4 — modified: RadioGroup, Radio, FormControlLabel, Autocomplete imports
+- unlockuser.client/src/pages/auth/FormEmail.jsx:30-34 — added: emails, source, receivers state
+- unlockuser.client/src/pages/auth/FormEmail.jsx:54-73 — added: loading the receivers, onPickReceiver
+- unlockuser.client/src/pages/auth/FormEmail.jsx:96 — modified: reads "emails" instead of "copyTo" (bug fix)
+- unlockuser.client/src/pages/auth/FormEmail.jsx:117 — modified: the field is cleared after sending
+- unlockuser.client/src/pages/auth/FormEmail.jsx:147-171 — added: radio buttons and the name search
+- unlockuser.client/src/pages/auth/FormEmail.jsx:176-177 — modified: the address field is controlled
+
+## 2026-12-28 13:30 (Skicka mail: "Urval" instead of "Ingen", the field is "E-post")
+
+The last recipient option in "Skicka mail" is called "Urval" (the chosen addresses only) instead of "Ingen", and with "Urval" the address field is labelled "E-post" instead of "Kopia", because the addresses are the receivers. The server treats "Urval" as "Ingen" did (no group, only the entered addresses); "Ingen" still works for old links.
+
+- unlockuser.client/src/pages/auth/FormEmail.jsx:80 — modified: "urval" (and "ingen") send no group
+- unlockuser.client/src/pages/auth/FormEmail.jsx:104 — modified: the option label "Urval"
+- unlockuser.client/src/pages/auth/FormEmail.jsx:122 — modified: the field label "E-post" for Urval, otherwise "Kopia"
+- UnlockUser.Server/Controllers/SendEmailController.cs:26-27 — modified: "Urval" is not a group
+
 ## 2026-12-28 13:00 (Start page: the manager info as a snackbar)
 
 The manager info (12:30) is shown as a snackbar at the bottom right instead of an alert above the search form: the blue filled background, larger text (18px), a close button (closed only for this visit), and the "Mina behörigheter" link as a white label with blue text so it stands out.
