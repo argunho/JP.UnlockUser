@@ -1,5 +1,89 @@
 # UnlockUser
 
+## 2026-12-28 13:00 (Start page: the manager info as a snackbar)
+
+The manager info (12:30) is shown as a snackbar at the bottom right instead of an alert above the search form: the blue filled background, larger text (18px), a close button (closed only for this visit), and the "Mina behörigheter" link as a white label with blue text so it stands out.
+
+- unlockuser.client/src/pages/auth/Home.jsx:5 — modified: Snackbar import
+- unlockuser.client/src/pages/auth/Home.jsx:76 — added: showManagerInfo state
+- unlockuser.client/src/pages/auth/Home.jsx:304-314 — modified: the alert moved from above the search form into a Snackbar under the results
+
+## 2026-12-28 12:30 (Start page: info for a manager without own permissions)
+
+A manager without permission groups and without open/limited access sees a blue info alert on the start page: a greeting with the name, that the own employees can be searched and permissions applied for them here, and that the manager has no own permissions, with a link to Mina behörigheter.
+
+- unlockuser.client/src/pages/auth/Home.jsx:4-5 — modified: Link and Alert imports
+- unlockuser.client/src/pages/auth/Home.jsx:73-76 — added: managerWithoutAccess
+- unlockuser.client/src/pages/auth/Home.jsx:263-269 — added: the info alert above the search form
+
+## 2026-12-28 12:15 (Informations artiklar: redirect without permissions)
+
+Opening /web/articles by its address without permission groups and without open/limited access now redirects to the start page (/search), as the menu link is already hidden for such a user.
+
+- unlockuser.client/src/routes/AppRoutes.jsx:2 — modified: redirect import
+- unlockuser.client/src/routes/AppRoutes.jsx:40-51 — added: Claim import and articlesLoader
+- unlockuser.client/src/routes/AppRoutes.jsx:185 — modified: the articles route uses articlesLoader
+
+## 2026-12-28 12:00 (Hidden menu: no "Informations artiklar" without permissions)
+
+A user without permission groups and without open/limited access (e.g. a manager without permissions) saw an empty "Informations artiklar" page. The link is not shown in the menu for such a user.
+
+- unlockuser.client/src/components/menu/HiddenMenu.jsx:11-12 — added: Claim import
+- unlockuser.client/src/components/menu/HiddenMenu.jsx:46-51 — added: the articles link is filtered out without permission groups and access
+
+## 2026-12-28 11:45 (Settings forms in a column; own request password in a modal)
+
+- Settings: every tab is a form in the same style as the other forms (`form-manual`, full width fields one under another, FormButtons with confirmation) instead of one horizontal row. The employee field and the username/password fields are shared render functions (functions, not inner components, so the fields keep the focus). The per-button `selected` spinner state was removed, FormButtons shows the loading.
+- DecisionForm (own request, Mina behörigheter): the password field under the form was removed. "Skicka ansökan" → "Ja" in the confirmation opens a modal (ModalForm, as the login check in Overview) with the password field; Enter or the send button sends the request. A wrong password is shown in the modal, on success the modal closes. The password is cleared after each try.
+
+- unlockuser.client/src/pages/auth/Settings.jsx:5, 10, 23 — modified: imports (FormControl, InputLabel, FormButtons; no Paper/Button/icons), shared row sizes removed
+- unlockuser.client/src/pages/auth/Settings.jsx:30-98 — modified: setSelected calls and the selected state removed
+- unlockuser.client/src/pages/auth/Settings.jsx:100-204 — modified: onFormSubmit, userField, credentialFields and the five forms in a column
+- unlockuser.client/src/components/forms/DecisionForm.jsx:5-6, 12 — modified: imports (InputAdornment, IconButton, CircularProgress, Send, ModalForm)
+- unlockuser.client/src/components/forms/DecisionForm.jsx:30 — added: passwordModal state
+- unlockuser.client/src/components/forms/DecisionForm.jsx:58-93 — modified: onSubmit opens the modal for the own request, onCloseModal, send()
+- unlockuser.client/src/components/forms/DecisionForm.jsx:170-198 — modified: the password field moved into ModalForm
+- unlockuser.client/src/components/forms/DecisionForm.jsx:201, 206 — modified: the message is hidden while the modal is open; the button no longer waits for the password
+
+## 2026-12-28 11:10 (Settings: MUI Tabs, one form at a time)
+
+The Settings forms are switched with MUI Tabs (Jämför studenter, Uppdatera studenter, Grupp, Ändra attribut, Lås upp); only the chosen form is shown. Switching a tab clears the last response message; tabs are disabled while a request is pending.
+
+- unlockuser.client/src/pages/auth/Settings.jsx:6 — modified: Tabs, Tab imports
+- unlockuser.client/src/pages/auth/Settings.jsx:28 — added: tabs labels
+- unlockuser.client/src/pages/auth/Settings.jsx:34 — added: tab state
+- unlockuser.client/src/pages/auth/Settings.jsx:117-122 — added: Tabs
+- unlockuser.client/src/pages/auth/Settings.jsx:127-284 — modified: each Paper shown only for its tab (`tab === N && ...`)
+
+## 2026-12-28 10:50 (Settings "Ändra attribut": dynamic OU, Kommun by default)
+
+Some users were not changed when they are outside OU=Kommun. The "Ändra attribut" block got an "OU" field (default "Kommun"); the server searches the user only in that OU (`OU={name},DC=alvesta,DC=local`, the domain part from ADParams:Container is added). Only the Develop attribute endpoint passes the OU; all other AD calls work as before.
+
+- UnlockUser.Server/IServices/ADService.cs:561, 568-570 — modified: UpdateUserAttribute takes an optional container
+- UnlockUser.Server/IServices/ADService.cs:624-652 — modified: GetSecureContext takes an optional OU, adds "OU=" and the domain container
+- UnlockUser.Server/Interface/IADService.cs:29 — modified: container parameter
+- UnlockUser.Server/FormModels/GroupMemberFormModel.cs:35 — added: UserAttributeFormModel.Container
+- UnlockUser.Server/Controllers/DevelopController.cs:261 — modified: passes the OU, "Kommun" when empty
+- unlockuser.client/src/pages/auth/Settings.jsx:65 — modified: container "Kommun" in the attribute state
+- unlockuser.client/src/pages/auth/Settings.jsx:224-227 — added: "OU" field
+
+## 2026-12-28 10:20 (Security: the own-employee check in ManagerEmployee)
+
+`ManagerEmployee` compared the employee's manager with himself (`managerUsername ?? ...`), so the "own employee" check always passed and any manager could apply for any employee. It compares with the logged in user again.
+
+- UnlockUser.Server/Controllers/AccessController.cs:824 — modified: `logged` is the logged in user's username
+
+## 2026-12-28 10:00 (Manager without permission groups: menu, Mina behörigheter, own access request)
+
+A manager without permission groups gets the menu button again (instead of "Logga ut") with "Mina behörigheter". There the manager applies for own permissions with the same form as for an employee, confirmed with the own password (as on the AccessDecision page). The request is saved as approved and goes as a Topdesk Behörighetsansökan to the IT department, the manager gets a copy by e-mail. The password is only checked against AD, never stored or logged.
+
+- UnlockUser.Server/Controllers/AccessController.cs:183-214 — added: GET access/self (groups by the manager's division, offices, schools, open case)
+- UnlockUser.Server/Controllers/AccessController.cs:663-765 — added: POST access/self (password check, approved request, Topdesk case, copy mail)
+- unlockuser.client/src/components/forms/DecisionForm.jsx:22-28, 41-45, 58-69, 82, 86-95, 146-156, 164 — modified/added: `self` mode (api access/self, own text, password field, password cleared after sending)
+- unlockuser.client/src/pages/auth/Permissions.jsx:11, 21-24, 40, 46-51 — modified/added: DecisionForm for a manager without permission groups, the "saknar behörighet" message hidden then
+- unlockuser.client/src/components/blocks/Header.jsx:42-43 — modified: onlyLogout only for forbidden, the manager condition removed
+- unlockuser.client/src/components/menu/HiddenMenu.jsx:34, 36, 39 — modified: `access?.` (access is null for a manager without access)
+
 ## 2026-12-23 22:00 (Settings: "Lås upp" block)
 
 New Settings block "Lås upp" for the DevelopTeam endpoint `POST api/develop/user/unlock`: Användare (list or typed username), Användarnamn, Lösenord and a "Lås upp" button. The account is unlocked only if it is locked; the password is cleared after the request and never kept.

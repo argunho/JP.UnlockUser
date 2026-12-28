@@ -258,7 +258,7 @@ public class DevelopController(IADService provider, IMemoryCache memoryCache, IG
 
         try
         {
-            var result = _provider.UpdateUserAttribute(model.Member!.Trim(), attribute, model.Value, model.Username!.Trim(), model.Password!);
+            var result = _provider.UpdateUserAttribute(model.Member!.Trim(), attribute, model.Value, model.Username!.Trim(), model.Password!, string.IsNullOrWhiteSpace(model.Container) ? "Kommun" : model.Container); // 2026-12-28 10:40 - Container, 2026-12-28 10:50 - Kommun by default
             _logger.LogInformation("{Method}: {result} By {user}.", nameof(UpdateUserAttribute), result, currentUsername); // the value itself is not logged
             return Ok(new { color = "success", msg = result });
         }

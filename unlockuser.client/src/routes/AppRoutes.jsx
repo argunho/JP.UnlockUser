@@ -1,5 +1,5 @@
 // Installed
-import { Navigate } from 'react-router-dom';
+import { Navigate, redirect } from 'react-router-dom'; // 2026-12-28 12:15 - redirect
 
 // Layouts
 import AppLayout from '../layouts/AppLayout';
@@ -36,6 +36,19 @@ import { loader, loaderById, loaderByParams, loaderBySession } from '../services
 
 // Storage
 import FetchContextProvider from '../storage/FetchContext';
+
+// Functions
+import { Claim } from '../functions/DecodedToken'; // 2026-12-28 12:15
+
+// start: 2026-12-28 12:15
+// Informations artiklar: a user without permission groups and without access is sent to the start page
+async function articlesLoader(args) {
+  const hasGroups = Claim("permissions")?.split(",").filter(x => x.trim()).length > 0;
+  if (!hasGroups && !Claim("openAccess") && !Claim("limitedAccess"))
+    return redirect("/search");
+  return loader("articles")(args);
+}
+// end
 
 // ROutes
 import SessionRoutes from './SessionRoutes';
@@ -169,7 +182,7 @@ const AppRoutes = () => [
             index: true,
             element: <Manual api="articles" label="Information" menuLabel="Aritiklar" checkbox={true} />,
             errorElement: <ErrorView />,
-            loader: loader("articles")
+            loader: articlesLoader // 2026-12-28 12:15 - redirect without permissions
           },
           {
             path: "new",

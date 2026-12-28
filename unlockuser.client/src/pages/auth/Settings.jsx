@@ -2,12 +2,12 @@
 import { use, useState, useEffect } from 'react'; // 2026-12-23 14:00 - useState, 2026-12-23 18:20 - useEffect
 
 // Installed
-import { CompareArrows, Sync, Add, Remove, Save, LockOpen } from '@mui/icons-material'; // 2026-12-23 14:00 - Sync, 2026-12-23 17:50 - Add, 2026-12-23 20:30 - Remove, Save, 2026-12-23 22:00 - LockOpen
-import { Button, CircularProgress, Typography, Paper, TextField, Autocomplete, FormControlLabel, Checkbox } from '@mui/material'; // 2026-12-23 14:00 - TextField, 2026-12-23 18:20 - Autocomplete, 2026-12-23 20:30 - FormControlLabel, Checkbox
+import { TextField, Autocomplete, FormControlLabel, FormControl, InputLabel, Checkbox, Tabs, Tab } from '@mui/material'; // 2026-12-28 11:30 - the form style of the other forms (FormControl, InputLabel), no Paper/Button/icons
 
 // Components
 import TabPanel from '../../components/blocks/TabPanel';
 import Message from '../../components/blocks/Message';
+import FormButtons from '../../components/forms/FormButtons'; // 2026-12-28 11:30
 
 // Storage
 import { FetchContext } from '../../storage/FetchContext';
@@ -20,20 +20,14 @@ import { Claim } from '../../functions/DecodedToken'; // 2026-12-23 14:30
 
 // Settings: tools for the develop team, request to api/develop/students/compare
 
-// start: 2026-12-23 18:00 - the same size for all fields and buttons, so the blocks look alike
-const fieldSx = { width: "190px" };
-const buttonSx = { width: "130px", height: "40px" }; // same width for all buttons, the height of a small field
-const paperSx = { padding: "12px 20px", marginTop: "10px" };
-const rowStyle = { gap: "10px" };
-// end
+const tabs = ["Jämför studenter", "Uppdatera studenter", "Grupp", "Ändra attribut", "Lås upp"]; // 2026-12-28 11:10 - the same order as the forms // 2026-12-28 11:30 - the shared row sizes removed, the fields are in a column
 function Settings() {
 
     const { fetchData, pending, response, handleResponse } = use(FetchContext);
-    const [selected, setSelected] = useState(null); // 2026-12-23 14:00 - which button is pending
+    const [tab, setTab] = useState(0); // 2026-12-28 11:10 - the shown form
 
     // Nothing is shown on the page // 2026-12-23 19:50 - the console.log of the response was removed
     async function onCompare() {
-        setSelected("compare"); // 2026-12-23 14:00
         await fetchData({ api: "develop/students/compare", method: "post", action: "return" }); // 2026-12-23 19:50
     }
 
@@ -42,7 +36,6 @@ function Settings() {
     const [credentials, setCredentials] = useState({ username: Claim("username") ?? "", password: "" }); // 2026-12-23 14:30 - username of the logged in user, the password is never kept
 
     async function onUpdate() {
-        setSelected("update");
         await fetchData({ api: "develop/students/update", method: "post", data: credentials });
         setCredentials(previous => ({ ...previous, password: "" }));
     }
@@ -54,7 +47,6 @@ function Settings() {
     const [membership, setMembership] = useState({ groupName: "", member: "", username: Claim("username") ?? "", password: "", remove: false }); // 2026-12-23 20:30 - remove
 
     async function onAddToGroup() {
-        setSelected("group");
         await fetchData({ api: "develop/group/membership", method: "post", data: membership }); // 2026-12-23 20:30
         setMembership(previous => ({ ...previous, password: "" }));
     }
@@ -62,10 +54,9 @@ function Settings() {
 
     // start: 2026-12-23 20:30
     // Change one AD attribute (e.g. mail) of an employee, api/develop/user/attribute; an empty value clears it
-    const [attribute, setAttribute] = useState({ member: "", attribute: "", value: "", username: Claim("username") ?? "", password: "" });
+    const [attribute, setAttribute] = useState({ member: "", container: "Kommun", attribute: "", value: "", username: Claim("username") ?? "", password: "" }); // 2026-12-28 10:40 - container (OU, the domain part is added on the server), 2026-12-28 10:50 - only the OU name, Kommun by default
 
     async function onUpdateAttribute() {
-        setSelected("attribute");
         await fetchData({ api: "develop/user/attribute", method: "post", data: attribute });
         setAttribute(previous => ({ ...previous, password: "" }));
     }
@@ -76,7 +67,6 @@ function Settings() {
     const [unlock, setUnlock] = useState({ member: "", username: Claim("username") ?? "", password: "" });
 
     async function onUnlock() {
-        setSelected("unlock");
         await fetchData({ api: "develop/user/unlock", method: "post", data: unlock });
         setUnlock(previous => ({ ...previous, password: "" }));
     }
@@ -107,171 +97,110 @@ function Settings() {
     }, []);
     // end
 
+    // start: 2026-12-28 11:30 - forms in the same style as the other forms (form-manual, full width fields, FormButtons)
+    function onFormSubmit(e, action) {
+        e.preventDefault();
+        action();
+    }
+
+    // The employee field, the same in all forms: a user from the list or a typed username
+    // Called as a function, not as <UserField />: a component made inside Settings would lose the focus on every key
+    function userField(value, onChange) {
+        return <FormControl fullWidth>
+            <Autocomplete freeSolo disabled={pending}
+                options={options.users}
+                value={options.users.find(x => x.id === value) ?? (value || null)}
+                getOptionLabel={OptionLabel}
+                isOptionEqualToValue={(option, item) => option?.id === (item?.id ?? item)}
+                onChange={(e, item) => onChange(MemberValue(item))}
+                onInputChange={(e, input, reason) => reason === "input" && onChange(input.trim())}
+                renderOption={UserOption}
+                renderInput={(params) => <TextField {...params} label="Användare" className="field w-100" required />} />
+        </FormControl>;
+    }
+
+    // Username and password of the logged in user, the same in all forms that write to AD
+    function credentialFields(model, setModel) {
+        return <>
+            <TextField label="Användarnamn" autoComplete="off" disabled={pending} required className="field w-100"
+                value={model.username} onChange={(e) => setModel({ ...model, username: e.target.value })} />
+            <TextField label="Lösenord" type="password" autoComplete="new-password" disabled={pending} required className="field w-100"
+                value={model.password} onChange={(e) => setModel({ ...model, password: e.target.value })} />
+        </>;
+    }
+
     return (
         <>
             {/* Tab menu */}
             <TabPanel primary="Inställningar" secondary="Verktyg för utvecklare" />
 
+            {/* One form at a time, chosen by its tab */}
+            <Tabs value={tab} variant="scrollable" scrollButtons="auto" sx={{ borderBottom: 1, borderColor: "divider" }}
+                onChange={(e, value) => { setTab(value); if (response) handleResponse(); }}>
+                {tabs.map((label, ind) => <Tab key={ind} label={label} disabled={pending} />)}
+            </Tabs>
+
             {response && <Message res={response} cancel={() => handleResponse()} />}
 
             {/* Compare students in AD and Google */}
-            <Paper variant="outlined" sx={paperSx}>
-                <div className="d-row jc-between w-100">
-                    <div>
-                        <Typography variant="subtitle1">Jämför studenter</Typography>
-                        <Typography variant="caption" color="text.secondary">Alla studenter i AD mot sparade studenter från Google</Typography>
-                    </div>
-                    <Button variant="outlined" color="primary" sx={buttonSx} disabled={pending} onClick={onCompare}
-                        startIcon={(pending && selected === "compare") ? <CircularProgress size={16} /> : <CompareArrows />}> {/* 2026-12-23 14:00 - selected */}
-                        Jämför
-                    </Button>
-                </div>
-            </Paper>
+            {tab === 0 && <form className="form-manual fade-in" onSubmit={(e) => onFormSubmit(e, onCompare)}>
+                <InputLabel sx={{ mb: 3 }}>Alla studenter i AD mot sparade studenter från Google</InputLabel>
+                <FormButtons label="Jämför" loading={pending} disabled={pending} />
+            </form>}
 
-            {/* start: 2026-12-23 14:00 */}
             {/* Update students in AD from EduCloud */}
-            <Paper variant="outlined" sx={paperSx}>
-                <div className="d-row jc-between w-100">
-                    <div>
-                        <Typography variant="subtitle1">Uppdatera studenter</Typography>
-                        <Typography variant="caption" color="text.secondary">E-post från EduCloud till extensionAttribute9 i AD</Typography>
-                    </div>
-                    <div className="d-row" style={rowStyle}>
-                        <TextField size="small" sx={fieldSx} label="Användarnamn" autoComplete="off" disabled={pending}
-                            value={credentials.username} onChange={(e) => setCredentials({ ...credentials, username: e.target.value })} />
-                        <TextField size="small" sx={fieldSx} label="Lösenord" type="password" autoComplete="new-password" disabled={pending}
-                            value={credentials.password} onChange={(e) => setCredentials({ ...credentials, password: e.target.value })} />
-                        <Button variant="outlined" color="primary" sx={buttonSx} onClick={onUpdate}
-                            disabled={pending || !credentials.username || !credentials.password}
-                            startIcon={(pending && selected === "update") ? <CircularProgress size={16} /> : <Sync />}>
-                            Uppdatera
-                        </Button>
-                    </div>
-                </div>
-            </Paper>
-            {/* end */}
+            {tab === 1 && <form className="form-manual fade-in" onSubmit={(e) => onFormSubmit(e, onUpdate)}>
+                <InputLabel sx={{ mb: 3 }}>E-post från EduCloud till extensionAttribute9 i AD</InputLabel>
+                {credentialFields(credentials, setCredentials)}
+                <FormButtons label="Uppdatera" loading={pending} confirmable={true}
+                    disabled={pending || !credentials.username || !credentials.password} />
+            </form>}
 
-            {/* start: 2026-12-23 17:50 */}
-            {/* Add a user to an AD group */}
-            <Paper variant="outlined" sx={paperSx}>
-                <div className="d-row jc-between w-100">
-                    <div>
-                        <Typography variant="subtitle1">{membership.remove ? "Ta bort från grupp" : "Lägg till i grupp"}</Typography> {/* 2026-12-23 20:30 */}
-                        <Typography variant="caption" color="text.secondary">Lägg till eller ta bort en användare i en grupp i AD</Typography> {/* 2026-12-23 20:30 */}
-                    </div>
-                    <div className="d-row" style={rowStyle}>
-                        {/* start: 2026-12-23 20:30 - the checkbox switches add/remove */}
-                        <FormControlLabel label="Ta bort" disabled={pending}
-                            control={<Checkbox size="small" checked={membership.remove} onChange={(e) => setMembership({ ...membership, remove: e.target.checked })} />} />
-                        {/* end */}
-                        {/* start: 2026-12-23 18:20 - dropdown lists instead of text fields */}
-                        <Autocomplete size="small" sx={fieldSx} disabled={pending}
-                            options={options.groups}
-                            value={membership.groupName || null}
-                            onChange={(e, value) => setMembership({ ...membership, groupName: value ?? "" })}
-                            renderInput={(params) => <TextField {...params} label="Gruppnamn" />} />
-                        {/* start: 2026-12-23 21:15 - freeSolo: a username can be typed even if the user is not in the list */}
-                        <Autocomplete size="small" sx={fieldSx} disabled={pending} freeSolo
-                            options={options.users}
-                            value={options.users.find(x => x.id === membership.member) ?? (membership.member || null)}
-                            getOptionLabel={OptionLabel}
-                            isOptionEqualToValue={(option, value) => option?.id === (value?.id ?? value)}
-                            onChange={(e, value) => setMembership({ ...membership, member: MemberValue(value) })}
-                            onInputChange={(e, input, reason) => reason === "input" && setMembership({ ...membership, member: input.trim() })}
-                        /* end */
-                            renderOption={(props, option) => {
-                                const { key, ...rest } = props;
-                                return <li key={`${option.id ?? key}`} {...rest}>
-                                    <span className="d-row jc-between w-100">{option.primary} <span className="secondary-span">{option.secondary}</span></span>
-                                </li>;
-                            }}
-                            renderInput={(params) => <TextField {...params} label="Användare" />} />
-                        {/* end */}
-                        <TextField size="small" sx={fieldSx} label="Användarnamn" autoComplete="off" disabled={pending}
-                            value={membership.username} onChange={(e) => setMembership({ ...membership, username: e.target.value })} />
-                        <TextField size="small" sx={fieldSx} label="Lösenord" type="password" autoComplete="new-password" disabled={pending}
-                            value={membership.password} onChange={(e) => setMembership({ ...membership, password: e.target.value })} />
-                        <Button variant="outlined" color="primary" sx={buttonSx} onClick={onAddToGroup}
-                            disabled={pending || !membership.groupName || !membership.member || !membership.username || !membership.password}
-                            startIcon={(pending && selected === "group") ? <CircularProgress size={16} /> : (membership.remove ? <Remove /> : <Add />)}> {/* 2026-12-23 20:30 */}
-                            {membership.remove ? "Ta bort" : "Lägg till"} {/* 2026-12-23 20:30 */}
-                        </Button>
-                    </div>
-                </div>
-            </Paper>
-            {/* end */}
+            {/* Add or remove a user in an AD group */}
+            {tab === 2 && <form className="form-manual fade-in" onSubmit={(e) => onFormSubmit(e, onAddToGroup)}>
+                <InputLabel sx={{ mb: 3 }}>{membership.remove ? "Ta bort en användare från en grupp i AD" : "Lägg till en användare i en grupp i AD"}</InputLabel>
+                <FormControlLabel label="Ta bort från gruppen" disabled={pending}
+                    control={<Checkbox checked={membership.remove} onChange={(e) => setMembership({ ...membership, remove: e.target.checked })} />} />
+                <FormControl fullWidth>
+                    <Autocomplete disabled={pending}
+                        options={options.groups}
+                        value={membership.groupName || null}
+                        onChange={(e, value) => setMembership({ ...membership, groupName: value ?? "" })}
+                        renderInput={(params) => <TextField {...params} label="Gruppnamn" className="field w-100" required />} />
+                </FormControl>
+                {userField(membership.member, (member) => setMembership({ ...membership, member }))}
+                {credentialFields(membership, setMembership)}
+                <FormButtons label={membership.remove ? "Ta bort" : "Lägg till"} loading={pending} confirmable={true}
+                    disabled={pending || !membership.groupName || !membership.member || !membership.username || !membership.password} />
+            </form>}
 
-            {/* start: 2026-12-23 20:30 */}
             {/* Change an AD attribute of an employee */}
-            <Paper variant="outlined" sx={paperSx}>
-                <div className="d-row jc-between w-100">
-                    <div>
-                        <Typography variant="subtitle1">Ändra attribut</Typography>
-                        <Typography variant="caption" color="text.secondary">Ändra ett attribut för en användare i AD, tomt värde rensar det</Typography>
-                    </div>
-                    <div className="d-row" style={rowStyle}>
-                        {/* start: 2026-12-23 21:15 - freeSolo: a username can be typed even if the user is not in the list */}
-                        <Autocomplete size="small" sx={fieldSx} disabled={pending} freeSolo
-                            options={options.users}
-                            value={options.users.find(x => x.id === attribute.member) ?? (attribute.member || null)}
-                            getOptionLabel={OptionLabel}
-                            isOptionEqualToValue={(option, value) => option?.id === (value?.id ?? value)}
-                            onChange={(e, value) => setAttribute({ ...attribute, member: MemberValue(value) })}
-                            onInputChange={(e, input, reason) => reason === "input" && setAttribute({ ...attribute, member: input.trim() })}
-                        /* end */
-                            renderOption={UserOption}
-                            renderInput={(params) => <TextField {...params} label="Användare" />} />
-                        <TextField size="small" sx={fieldSx} label="Attribut" placeholder="t.ex. mail" autoComplete="off" disabled={pending}
-                            value={attribute.attribute} onChange={(e) => setAttribute({ ...attribute, attribute: e.target.value })} />
-                        <TextField size="small" sx={fieldSx} label="Värde" autoComplete="off" disabled={pending}
-                            value={attribute.value} onChange={(e) => setAttribute({ ...attribute, value: e.target.value })} />
-                        <TextField size="small" sx={fieldSx} label="Användarnamn" autoComplete="off" disabled={pending}
-                            value={attribute.username} onChange={(e) => setAttribute({ ...attribute, username: e.target.value })} />
-                        <TextField size="small" sx={fieldSx} label="Lösenord" type="password" autoComplete="new-password" disabled={pending}
-                            value={attribute.password} onChange={(e) => setAttribute({ ...attribute, password: e.target.value })} />
-                        <Button variant="outlined" color="primary" sx={buttonSx} onClick={onUpdateAttribute}
-                            disabled={pending || !attribute.member || !attribute.attribute || !attribute.username || !attribute.password}
-                            startIcon={(pending && selected === "attribute") ? <CircularProgress size={16} /> : <Save />}>
-                            Spara
-                        </Button>
-                    </div>
-                </div>
-            </Paper>
-            {/* end */}
+            {tab === 3 && <form className="form-manual fade-in" onSubmit={(e) => onFormSubmit(e, onUpdateAttribute)}>
+                <InputLabel sx={{ mb: 3 }}>Ändra ett attribut för en användare i AD, tomt värde rensar det</InputLabel>
+                {userField(attribute.member, (member) => setAttribute({ ...attribute, member }))}
+                <TextField label="OU" placeholder="Kommun" autoComplete="off" disabled={pending} className="field w-100"
+                    helperText="Användaren söks i denna OU, tomt = Kommun"
+                    value={attribute.container} onChange={(e) => setAttribute({ ...attribute, container: e.target.value })} />
+                <TextField label="Attribut" placeholder="t.ex. mail" autoComplete="off" disabled={pending} required className="field w-100"
+                    value={attribute.attribute} onChange={(e) => setAttribute({ ...attribute, attribute: e.target.value })} />
+                <TextField label="Värde" autoComplete="off" disabled={pending} className="field w-100"
+                    value={attribute.value} onChange={(e) => setAttribute({ ...attribute, value: e.target.value })} />
+                {credentialFields(attribute, setAttribute)}
+                <FormButtons label="Spara" loading={pending} confirmable={true}
+                    disabled={pending || !attribute.member || !attribute.attribute || !attribute.username || !attribute.password} />
+            </form>}
 
-            {/* start: 2026-12-23 22:00 */}
             {/* Unlock an employee if the account is locked */}
-            <Paper variant="outlined" sx={paperSx}>
-                <div className="d-row jc-between w-100">
-                    <div>
-                        <Typography variant="subtitle1">Lås upp</Typography>
-                        <Typography variant="caption" color="text.secondary">Lås upp kontot i AD om det är låst</Typography>
-                    </div>
-                    <div className="d-row" style={rowStyle}>
-                        <Autocomplete size="small" sx={fieldSx} disabled={pending} freeSolo
-                            options={options.users}
-                            value={options.users.find(x => x.id === unlock.member) ?? (unlock.member || null)}
-                            getOptionLabel={OptionLabel}
-                            isOptionEqualToValue={(option, value) => option?.id === (value?.id ?? value)}
-                            onChange={(e, value) => setUnlock({ ...unlock, member: MemberValue(value) })}
-                            onInputChange={(e, input, reason) => reason === "input" && setUnlock({ ...unlock, member: input.trim() })}
-                            renderOption={UserOption}
-                            renderInput={(params) => <TextField {...params} label="Användare" />} />
-                        <TextField size="small" sx={fieldSx} label="Användarnamn" autoComplete="off" disabled={pending}
-                            value={unlock.username} onChange={(e) => setUnlock({ ...unlock, username: e.target.value })} />
-                        <TextField size="small" sx={fieldSx} label="Lösenord" type="password" autoComplete="new-password" disabled={pending}
-                            value={unlock.password} onChange={(e) => setUnlock({ ...unlock, password: e.target.value })} />
-                        <Button variant="outlined" color="primary" sx={buttonSx} onClick={onUnlock}
-                            disabled={pending || !unlock.member || !unlock.username || !unlock.password}
-                            startIcon={(pending && selected === "unlock") ? <CircularProgress size={16} /> : <LockOpen />}>
-                            Lås upp
-                        </Button>
-                    </div>
-                </div>
-            </Paper>
-            {/* end */}
+            {tab === 4 && <form className="form-manual fade-in" onSubmit={(e) => onFormSubmit(e, onUnlock)}>
+                <InputLabel sx={{ mb: 3 }}>Lås upp kontot i AD om det är låst</InputLabel>
+                {userField(unlock.member, (member) => setUnlock({ ...unlock, member }))}
+                {credentialFields(unlock, setUnlock)}
+                <FormButtons label="Lås upp" loading={pending} confirmable={true}
+                    disabled={pending || !unlock.member || !unlock.username || !unlock.password} />
+            </form>}
         </>
     )
+    // end
 }
 
 export default Settings;

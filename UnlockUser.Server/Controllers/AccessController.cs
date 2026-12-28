@@ -179,6 +179,39 @@ public class AccessController(
         }
     }
     // end
+
+    // start: 2026-12-28 10:00
+    // Data for the manager's own request (Mina behörigheter): the same shape as manager/{username}, for the logged in manager
+    [HttpGet("self")]
+    [Authorize(Roles = "IsManager,DevelopTeam")]
+    public async Task<IActionResult> GetSelfRequest()
+    {
+        try
+        {
+            using var self = _provider.FindUser(_credentials.GetClaim("username"));
+            if (self == null)
+                return Ok(Warning("Ditt konto hittades inte i Active Directory."));
+
+            var groups = GroupsApplyToExtension.GroupsApplyTo(self.Division);
+            var openCase = await OpenCase(self.SamAccountName);
+
+            return Ok(new
+            {
+                Username = self.SamAccountName,
+                self.DisplayName,
+                groups,
+                Offices = OfficeNames(self.Division),
+                Schools = groups.Contains("Studenter") ? await SchoolNames() : [],
+                CaseNumber = openCase?.CaseNumber,
+                Open = openCase != null
+            });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(await Error(ex, nameof(GetSelfRequest)));
+        }
+    }
+    // end
     #endregion
 
     #region POST
@@ -626,6 +659,110 @@ public class AccessController(
         }
     }
     // end
+
+    // start: 2026-12-28 10:00
+    // The manager applies for own permissions (Mina behörigheter), confirmed with the own password as on the decision page.
+    // The request is saved as approved and a Topdesk case (Behörighetsansökan) is created for the IT department.
+    // The password is only checked against AD, never stored or logged.
+    [HttpPost("self")]
+    [Authorize(Roles = "IsManager,DevelopTeam")]
+    public async Task<IActionResult> PostSelfRequest(AccessDecisionFormModel model)
+    {
+        try
+        {
+            var username = _credentials.GetClaim("username");
+            using var self = _provider.FindUser(username);
+            if (self == null)
+                return Ok(Warning("Ditt konto hittades inte i Active Directory."));
+
+            var allowed = GroupsApplyToExtension.GroupsApplyTo(self.Division);
+            List<string> approved = [.. allowed.Where(x => (model.ApprovedGroups ?? []).Contains(x, StringComparer.OrdinalIgnoreCase))];
+            if (approved.Count == 0)
+                return Ok(Warning("Välj en eller flera behörigheter."));
+
+            if (string.IsNullOrEmpty(model.Password))
+                return Ok(Warning("Ange ditt lösenord för att skicka ansökan."));
+
+            var loginError = _provider.LoginCheck(self.SamAccountName, model.Password);
+            if (!string.IsNullOrEmpty(loginError))
+            {
+                _logger.LogWarning("Wrong password for the own access request of {user}.", self.SamAccountName);
+                return Ok(Warning(loginError));
+            }
+
+            var openCase = await OpenCase(self.SamAccountName);
+            if (openCase != null)
+                return Ok(Warning($"Du har redan ett pågående ärende ({openCase.CaseNumber}) hos IT-avdelningen om behörighet."));
+
+            var (offices, schools, scopeWarning) = await ApprovedScope(approved, model, self.Division);
+            if (scopeWarning != null)
+                return Ok(scopeWarning);
+
+            AccessRequestModel request;
+            await _fileLock.WaitAsync();
+            try
+            {
+                var requests = await GetRequests();
+
+                request = new AccessRequestModel
+                {
+                    Id = Guid.NewGuid().ToString("N"),
+                    Groups = approved,
+                    Username = self.SamAccountName,
+                    DisplayName = self.DisplayName,
+                    Email = self.EmailAddress,
+                    Office = self.Office,
+                    Department = self.Department,
+                    ManagerName = self.DisplayName, // the manager decides for himself
+                    ManagerEmail = self.EmailAddress,
+                    ManagerUsername = self.SamAccountName,
+                    ManagerDivision = self.Division,
+                    ApprovedGroups = approved,
+                    ApprovedAllEmployees = approved.Contains("Personal", StringComparer.OrdinalIgnoreCase) && model.AllEmployees,
+                    ApprovedOffices = offices,
+                    ApprovedSchools = schools,
+                    Approved = true,
+                    DecisionDate = DateTime.Now
+                };
+                request.CaseNumber = await CreateCase(request);
+
+                requests[request.Id] = request;
+                await _localFile.EncryptToFile(requests, RequestsFile);
+            }
+            finally
+            {
+                _fileLock.Release();
+            }
+
+            var approvedText = string.Join(", ", request.ApprovedGroups);
+
+            // Copy to the manager
+            if (!string.IsNullOrEmpty(request.Email))
+            {
+                StringBuilder mailText = new();
+                mailText.Append($"<p>Hej {Encode(request.DisplayName)},</p>");
+                mailText.Append($"<p>Du har ansökt om behörighet i Unlock User för <b>{Encode(approvedText)}</b>.</p>");
+                mailText.Append(ScopeHtml(request));
+                mailText.Append("<p>Ett ärende har skapats hos IT-avdelningen" + (request.CaseNumber != null ? $" (ärendenummer <b>{Encode(request.CaseNumber)}</b>)" : "") + ". Du får tillgång när IT-avdelningen har lagt upp behörigheten.</p>");
+                await _mail.SendSystemMail([request.Email], "Behörighet i Unlock User", mailText.ToString());
+            }
+
+            _logger.LogInformation("Access request {id}: [{groups}] applied for by manager {user} for himself.", request.Id, approvedText, request.Username);
+
+            return Ok(new
+            {
+                color = "success",
+                msg = $"Din ansökan om behörighet för {approvedText} har skickats till IT-avdelningen"
+                    + (request.CaseNumber != null ? $" (ärendenummer {request.CaseNumber})" : "")
+                    + ". En kopia har skickats till din e-post."
+            });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(await Error(ex, nameof(PostSelfRequest)));
+        }
+    }
+    // end
     #endregion
 
     #region Helpers
@@ -684,7 +821,7 @@ public class AccessController(
         }).FirstOrDefault()?.Username;
 
         var manager = string.IsNullOrEmpty(managerUsername) ? null : _provider.FindUser(managerUsername);
-        var logged = managerUsername ?? _credentials.GetClaim("username");
+        var logged = _credentials.GetClaim("username"); // 2026-12-28 10:20 - the logged in user, not managerUsername (it compared the manager with himself)
         var isOwnManager = manager != null && !string.IsNullOrEmpty(logged)
             && string.Equals(managerUsername, logged, StringComparison.OrdinalIgnoreCase);
         // end

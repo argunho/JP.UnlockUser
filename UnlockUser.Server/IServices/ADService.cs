@@ -558,16 +558,16 @@ public class ADService(
 
     // start: 2026-12-23 20:30
     // Settings "Ändra attribut": writes one attribute of the user with the given credentials, an empty value clears it
-    public string UpdateUserAttribute(string username, string attribute, string? value, string authUsername, string authPassword)
+    public string UpdateUserAttribute(string username, string attribute, string? value, string authUsername, string authPassword, string? container = null) // 2026-12-28 10:40 - container
     {
         if (string.IsNullOrWhiteSpace(username))
             throw new ArgumentException("Username cannot be empty.", nameof(username));
         if (string.IsNullOrWhiteSpace(attribute))
             throw new ArgumentException("Attribute cannot be empty.", nameof(attribute));
 
-        using var context = GetSecureContext(authUsername, authPassword);
+        using var context = GetSecureContext(authUsername, authPassword, container); // 2026-12-28 10:40 - search only in the given OU
         using var user = UserPrincipal.FindByIdentity(context, IdentityType.SamAccountName, username)
-            ?? throw new InvalidOperationException($"User '{username}' was not found.");
+            ?? throw new InvalidOperationException($"User '{username}' was not found{(string.IsNullOrWhiteSpace(container) ? "" : $" in '{container}'")}."); // 2026-12-28 10:40
 
         using var entry = (DirectoryEntry)user.GetUnderlyingObject();
         if (string.IsNullOrWhiteSpace(value))
@@ -623,17 +623,30 @@ public class ADService(
     // start: Instance context access must read the configured domain and container fields.
     private PrincipalContext GetSecureContext(
         string authUsername,
-        string authPassword)
+        string authPassword,
+        string? container = null) // 2026-12-28 10:40 - optional OU, e.g. "Kommun" or "OU=Kommun" (the domain part is added)
     {
         if (string.IsNullOrWhiteSpace(_domain))
             throw new ArgumentException("Domain cannot be empty.", nameof(_domain));
         if (string.IsNullOrWhiteSpace(_container))
             throw new ArgumentException("Container name cannot be empty.", nameof(_container));
 
+        // start: 2026-12-28 10:40 - the given OU must stay inside the configured domain container
+        var path = _container;
+        if (!string.IsNullOrWhiteSpace(container))
+        {
+            path = container.Trim().TrimEnd(',');
+            if (!path.Contains('=')) // 2026-12-28 10:50 - only the OU name, e.g. "Kommun"
+                path = $"OU={path}";
+            if (!path.EndsWith(_container, StringComparison.OrdinalIgnoreCase))
+                path = $"{path},{_container}";
+        }
+        // end
+
         return new PrincipalContext(
             ContextType.Domain,
             _domain,
-            _container,
+            path, // 2026-12-28 10:40
             authUsername,
             authPassword);
     }

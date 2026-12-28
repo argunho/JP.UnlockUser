@@ -32,6 +32,8 @@ public class UserAttributeFormModel
 
     public string? Value { get; set; } // empty = the attribute is cleared
 
+    public string? Container { get; set; } // 2026-12-28 10:40 - OU to search the user in, e.g. "Kommun"; empty = Kommun (2026-12-28 10:50)
+
     [Required]
     public string? Username { get; set; }
 

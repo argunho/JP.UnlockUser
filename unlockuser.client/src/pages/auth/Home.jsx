@@ -1,7 +1,8 @@
 import { useEffect, use, useReducer, useState, useActionState } from 'react'; // 2026-12-17 17:33
 
 // Installed
-import { useOutletContext, useNavigate, useLocation } from 'react-router-dom'; //, useSearchParams
+import { useOutletContext, useNavigate, useLocation, Link } from 'react-router-dom'; //, useSearchParams // 2026-12-28 12:30 - Link
+import { Alert, Snackbar } from '@mui/material'; // 2026-12-28 12:30, 2026-12-28 12:45 - Snackbar
 
 // Components
 import ListLoading from './../../components/lists/ListLoading';
@@ -69,6 +70,11 @@ function Home() {
     const permissionGroups = Claim("permissions")?.split(",");
     const username = Claim("username");
     const impersonating = Claim("impersonating") != null;
+    // start: 2026-12-28 12:30 - a manager without own permissions: only the own employees, info with a link to Mina behörigheter
+    const managerWithoutAccess = Claim("roles")?.includes("IsManager") && !(permissionGroups?.filter(x => x?.trim()).length > 0)
+        && !Claim("openAccess") && !Claim("limitedAccess");
+    const [showManagerInfo, setShowManagerInfo] = useState(true); // 2026-12-28 12:45 - closed only for this visit
+    // end
 
     const { schools, group: groupName } = useOutletContext();
     const { response, success, pending: loading, fetchData, handleResponse } = use(FetchContext); // 2026-12-17 17:33
@@ -255,6 +261,7 @@ function Home() {
 
     return (
         <>
+
             {/* Search form */}
             {/* start: 2026-12-17 17:33 */}
             <SearchForm
@@ -293,6 +300,19 @@ function Home() {
                 group={gn}
                 multiple={isClass}
             />}
+
+            {/* start: 2026-12-28 12:30 - info for a manager without own permissions // 2026-12-28 12:45 - a snackbar, larger text // 2026-12-28 12:50 - on the right, the link in blue */}
+            <Snackbar open={managerWithoutAccess && showManagerInfo} anchorOrigin={{ vertical: "bottom", horizontal: "right" }}>
+                {/* 2026-12-28 12:55 - the blue (filled) background again, the link as a white label with blue text so it stands out */}
+                <Alert severity="info" variant="filled" onClose={() => setShowManagerInfo(false)}
+                    sx={{ maxWidth: "560px", fontSize: "18px", boxShadow: 3, "& .MuiAlert-message": { fontSize: "18px" }, // 2026-12-28 13:00 - larger text
+                        "& a": { color: "info.dark", backgroundColor: "#FFFFFF", padding: "1px 8px", borderRadius: "4px", textDecoration: "none", whiteSpace: "nowrap" } }}>
+                    Hej {Claim("displayName")}! Här kan du söka efter dina medarbetare och ansöka om behörighet åt dem.
+                    Du har själv ingen behörighet i Unlock User. Vill du ansöka om behörighet för dig själv,
+                    gå till <Link to="/view/my/permissions"><b>Mina behörigheter</b></Link>.
+                </Alert>
+            </Snackbar>
+            {/* end */}
 
             {/* Success modal */}
             {success && <ModalSuccess onClose={() => handleResponse()} />}

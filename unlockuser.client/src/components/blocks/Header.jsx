@@ -39,8 +39,8 @@ const Header = memo(function Header({ disabled, forbidden, supportMode }) {
             uuGroup: roles.includes("UUGroup"),
             devTeam: roles.includes("DevelopTeam")
         } : null;
-    // A manager without permission groups and without access gets the log out button instead of the menu, as an unauthorized user // 2026-12-23 19:45
-    const onlyLogout = forbidden || (roles?.includes("IsManager") && groups.length === 0 && !access); // 2026-12-23 19:45
+    // A manager without permission groups keeps the menu button (Mina behörigheter: apply for own permissions) // 2026-12-28 10:00
+    const onlyLogout = forbidden; // 2026-12-23 19:45, 2026-12-28 10:00 - the manager condition removed
 
     // start: 2026-09-08
     const { fetchData } = use(FetchContext);

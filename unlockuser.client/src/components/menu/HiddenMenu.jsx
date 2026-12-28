@@ -8,6 +8,9 @@ import { NavLink, useLocation } from 'react-router-dom'; // 2026-12-23 21:45 - u
 // Components
 import Logotype from '../blocks/Logotype';
 
+// Functions
+import { Claim } from '../../functions/DecodedToken'; // 2026-12-28 12:00
+
 // Models
 import { OpenLinks, ITLinks, UUGroupLinks, DashboardLinks, DevTeamLinks } from '../../models/Links';
 
@@ -31,13 +34,20 @@ function HiddenMenu({ access, dashboard, closing, onClose, onClosed }) { // 2026
 
     // start: 2026-12-21 15:41 - concat returns a new array, assign it back
     let links = dashboard ? DashboardLinks : OpenLinks;
-    if(dashboard && access.devTeam)
+    if(dashboard && access?.devTeam) // 2026-12-28 10:00 - access is null for a manager without access
         links = links.concat(DevTeamLinks);
-    else if(access.open && !dashboard)
+    else if(access?.open && !dashboard) // 2026-12-28 10:00
         links = links.concat(ITLinks);
 
-    if(access.uuGroup && !dashboard)
+    if(access?.uuGroup && !dashboard) // 2026-12-28 10:00
         links = links.concat(UUGroupLinks);
+    // end
+
+    // start: 2026-12-28 12:00
+    // A user without permission groups and without access (e.g. a manager without permissions) has no articles to read
+    const hasGroups = Claim("permissions")?.split(",").filter(x => x.trim()).length > 0;
+    if (!dashboard && !access && !hasGroups)
+        links = links.filter(x => x.url !== "/web/articles");
     // end
 
     // start: 2026-12-23 21:45

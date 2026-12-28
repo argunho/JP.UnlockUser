@@ -26,7 +26,7 @@ public interface IADService
     List<Manager> GetUserManagers(User user);
     string ManageSecurityGroupMembership(string username, string groupName,
         string action = "add", string? authUsername = null, string? authPassword = null); // 2026-12-23 20:10 - authUsername, authPassword
-    string UpdateUserAttribute(string username, string attribute, string? value, string authUsername, string authPassword); // 2026-12-23 20:30
+    string UpdateUserAttribute(string username, string attribute, string? value, string authUsername, string authPassword, string? container = null); // 2026-12-23 20:30, 2026-12-28 10:40 - container
     string UnlockLockedUser(string username, string authUsername, string authPassword); // 2026-12-23 21:00
     string SetUsername(GoogleUserModel? user = null, string? email = null);
 

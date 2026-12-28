@@ -54,12 +54,15 @@ function PendingCasesAlert() {
     }
 
     return (
-        <Snackbar open={alerts.length > 0} anchorOrigin={{ vertical: "bottom", horizontal: "left" }}>
+        <Snackbar open={alerts.length > 0} anchorOrigin={{ vertical: "bottom", horizontal: "right" }}>
             <Stack spacing={1}>
                 {alerts.map(alert => (
                     <Alert key={alert.id} variant="filled" severity={alert.color} sx={{ cursor: "pointer" }}
                         onClick={() => navigate(alert.url)}
-                        onClose={(e) => { e.stopPropagation(); onClose(alert.id); }}>
+                        onClose={(e) => { 
+                            e.stopPropagation(); 
+                            onClose(alert.id); 
+                        }}>
                         {alert.text}
                     </Alert>
                 ))}
