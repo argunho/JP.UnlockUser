@@ -181,8 +181,8 @@ function AccessGrant() {
                         <FormButtons
                             label="Lägg upp godkända behörigheter"
                             confirmable={true}
-                            loading={loading ?? pending}
-                            disabled={loading ?? pending}
+                            loading={loading || pending} // 2026-12-29 09:00 - || instead of ??: loading is false, not null, so pending was never used
+                            disabled={loading || pending} // 2026-12-29 09:00
                             props={{ variant: "contained", color: "warning" }} />}
                 </form>
             </section>

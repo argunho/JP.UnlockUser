@@ -1,5 +1,11 @@
 # UnlockUser
 
+## 2026-12-29 09:00 (AccessGrant: the grant button shows that it is sending)
+
+"Lägg upp godkända behörigheter" stayed active without a spinner after "Ja". `loading ?? pending` always took `loading` (false is not null), and the FetchContext state set inside the form action is not rendered until the action is finished; the form action's own `pending` was never used. Now `loading || pending`: the button is disabled and shows the circle while the request runs.
+
+- unlockuser.client/src/pages/auth/AccessGrant.jsx:184-185 — modified: `loading || pending` for loading and disabled
+
 ## 2026-12-28 14:45 (Settings, Jämför studenter: the result on the page)
 
 "Jämför" shows the result under the button instead of only in the console: the number of students from Google, from AD and the difference. An error from the server is shown as a message.
