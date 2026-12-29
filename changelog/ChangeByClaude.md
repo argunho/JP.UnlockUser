@@ -1,5 +1,29 @@
 # UnlockUser
 
+## 2026-12-29 10:50 — Header: dev menu button also for DevelopTeam
+
+DevelopTeam must always have full access, so the dev menu button is now shown for UUAdmin or DevelopTeam.
+
+- unlockuser.client/src/components/blocks/Header.jsx:184 — modified (condition is now `access?.uuAdmin || access?.devTeam`)
+
+## 2026-12-29 10:45 — Header: removed the non-existent access?.develop check
+
+The dev menu button checked `access?.develop`, a key that the `access` object does not have (it has `devTeam`), so the check was always false. Removed at the user's request. The behavior is unchanged: the button is shown for UUAdmin.
+
+- unlockuser.client/src/components/blocks/Header.jsx:184 — modified (condition is now `access?.uuAdmin`)
+
+## 2026-12-29 10:30 — AppLayout: redirect loop for users without openAccess
+
+The menu did not work for other admins, and the password change in UserManager "flickered and came back".
+Cause: AppLayout built `urls` from `OpenLinks.filter(x => x.access)`, but the links lost the `access` flag on 2026-12-21, so the set was always empty.
+Every page under AppLayout then redirected a user without openAccess (and not a manager) to `/search/{group}`, including the page they were already on.
+Each navigate made a new location, so the redirect repeated. The Header closed the menu on every location change, and FetchContext cleared `response`, so the password result disappeared and the form came back.
+Now only the IT pages (ITLinks, the links the menu shows for openAccess) are closed for a user without openAccess, and there is no navigation to the current path.
+
+- unlockuser.client/src/layouts/AppLayout.jsx:13 — modified (imports ITLinks instead of OpenLinks)
+- unlockuser.client/src/layouts/AppLayout.jsx:39-44 — modified (`isManager` and the empty `urls` set replaced by `restricted`)
+- unlockuser.client/src/layouts/AppLayout.jsx:57-68 — modified (condition uses `restricted`; navigates only when the target differs from the current path)
+
 ## 2026-12-29 09:00 (AccessGrant: the grant button shows that it is sending)
 
 "Lägg upp godkända behörigheter" stayed active without a spinner after "Ja". `loading ?? pending` always took `loading` (false is not null), and the FetchContext state set inside the form action is not rendered until the action is finished; the form action's own `pending` was never used. Now `loading || pending`: the button is disabled and shows the circle while the request runs.

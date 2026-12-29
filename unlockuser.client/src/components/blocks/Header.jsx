@@ -181,7 +181,7 @@ const Header = memo(function Header({ disabled, forbidden, supportMode }) {
 
                         {/* Navigation develop group button */}
                         {/* start: 2026-11-24 12:01 */}
-                        {(access?.develop || access?.uuAdmin) && <IconButton
+                        {(access?.uuAdmin || access?.devTeam) && <IconButton /* 2026-12-29 10:45 - removed the non-existent access?.develop, 2026-12-29 10:50 - devTeam */
                             variant='outlined'
                             size="large"
                             disabled={disabled}

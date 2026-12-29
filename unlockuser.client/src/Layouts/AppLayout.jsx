@@ -10,7 +10,7 @@ import LinearLoading from './../components/blocks/LinearLoading';
 import ModalMessage from './../components/modals/ModalMessage';
 
 // Models
-import { OpenLinks } from '../models/Links';
+import { ITLinks } from '../models/Links'; // 2026-12-29 10:30 - OpenLinks -> ITLinks
 
 // Storage
 import { FetchContext } from './../storage/FetchContext';
@@ -36,9 +36,12 @@ function AppLayout() {
     open: Claim("openAccess"),
     limited: Claim("limitedAccess")
   }
-  const isManager = Claim("roles")?.includes("IsManager"); // 2026-12-23 15:45 - managers must be able to open their employees' Overview
-
-  const urls = new Set(OpenLinks.filter(x => x.access).map(link => link.url));
+  // start: 2026-12-29 10:30
+  // OpenLinks no longer has the "access" flag, so the old set was always empty and every page except the start page
+  // redirected a user without openAccess to /search/... again and again (the menu closed, form responses were cleared).
+  // Only the IT pages (the same links the menu shows for openAccess) are closed for a user without openAccess.
+  const restricted = ITLinks.some(x => loc.pathname === x.url || loc.pathname.startsWith(`${x.url}/`));
+  // end
 
   useEffect(() => {
     refContainer.current?.scrollIntoView({ behavior: "instant", block: "end", inline: "nearest" });
@@ -52,11 +55,16 @@ function AppLayout() {
 
   useEffect(() => {
     if (((loc.pathname === "/search" || loc.pathname === "/") && !!permissions) 
-          || (!urls.has(loc.pathname) && !access.open && !isManager)) { // 2026-08-28 16:05 // 2026-12-23 15:45 - !isManager
+          || (restricted && !access.open)) { // 2026-08-28 16:05 // 2026-12-29 10:30 - restricted instead of !urls.has
 
       const gn = permissions?.[0]?.length > 0 ? permissions[0].toLowerCase() : "overview";
 
-      navigate(`/search/${gn}`, { replace: true });
+      // start: 2026-12-29 10:30
+      // Never navigate to the page we are already on, that would start the redirect loop again
+      const target = `/search/${gn}`;
+      if (loc.pathname !== target)
+        navigate(target, { replace: true });
+      // end
     }
   }, [loc])
 
