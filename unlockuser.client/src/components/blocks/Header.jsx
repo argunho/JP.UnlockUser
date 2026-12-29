@@ -136,7 +136,7 @@ const Header = memo(function Header({ disabled, forbidden, supportMode }) {
                                 {displayName}
                                 {/* start: 2026-12-21 15:58 - role badges: moderator secondary, admin blue */}
                                 {(access?.uuGroup && !access?.uuAdmin) && <span className="role-badge role-moderator">Moderator</span>}
-                                {(access?.uuAdmin && !access.devTeam) && <span className="role-badge role-admin">Admin</span>}
+                                {((access?.uuAdmin || (access?.uuGroup && groups?.length == 3)) && !access.devTeam) && <span className="role-badge role-admin">Admin</span>}
                                 {access?.devTeam && <span className="role-badge role-developer">Utvecklare</span>}
                                 {/* end */}
                             </span>
