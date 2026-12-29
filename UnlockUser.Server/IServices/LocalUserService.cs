@@ -108,6 +108,11 @@ public class LocalUserService(ILocalFileService localFileService,
                     continue;
                 else if (directoryUser.AccountExpirationDate! != null && DateTime.TryParse(directoryUser.AccountExpirationDate?.ToString(), out DateTime expires) && expires.Date < currentDate)
                     continue;
+                // start: 2026-12-29 11:10
+                // A moderator without extensionAttribute9 (empty or "0") is not saved in catalogs/moderators
+                else if (string.IsNullOrWhiteSpace(directoryUser.Email) || directoryUser.Email.Trim() == "0")
+                    continue;
+                // end
 
                 User newUser = new()
                 {

@@ -1,5 +1,11 @@
 # UnlockUser
 
+## 2026-12-29 11:10 — Moderators list: skip members without extensionAttribute9
+
+When catalogs/moderators is rebuilt from the permission security groups (RenewUsersCachedList), a member whose extensionAttribute9 is empty or "0" is no longer saved in the list.
+
+- UnlockUser.Server/IServices/LocalUserService.cs:111-115 — modified (added the extensionAttribute9 check after the expired account check)
+
 ## 2026-12-29 10:50 — Header: dev menu button also for DevelopTeam
 
 DevelopTeam must always have full access, so the dev menu button is now shown for UUAdmin or DevelopTeam.
